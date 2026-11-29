@@ -5,11 +5,15 @@ import {
   IconArrowLeft,
   IconBolt,
   IconBraces,
+  IconCalendar,
   IconChartPie,
   IconCheck,
   IconChevronDown,
+  IconChevronLeft,
   IconChevronRight,
   IconChevronsDown,
+  IconChevronsLeft,
+  IconChevronsRight,
   IconChevronsUp,
   IconCloudDollar,
   IconCloudDownload,
@@ -76,8 +80,11 @@ export type IconName =
   | 'refresh'
   | 'route'
   | 'chevron-down'
+  | 'chevron-left'
   | 'chevron-right'
   | 'chevrons-down'
+  | 'chevrons-left'
+  | 'chevrons-right'
   | 'chevrons-up'
   | 'search'
   | 'cloud-dollar'
@@ -108,6 +115,7 @@ export type IconName =
   | 'text-wrap'
   | 'tool'
   | 'corner-down-right'
+  | 'calendar'
 
 export const iconComponents: Record<IconName, Component> = {
   plus: IconPlus,
@@ -131,8 +139,11 @@ export const iconComponents: Record<IconName, Component> = {
   refresh: IconRefresh,
   route: IconRoute,
   'chevron-down': IconChevronDown,
+  'chevron-left': IconChevronLeft,
   'chevron-right': IconChevronRight,
   'chevrons-down': IconChevronsDown,
+  'chevrons-left': IconChevronsLeft,
+  'chevrons-right': IconChevronsRight,
   'chevrons-up': IconChevronsUp,
   search: IconSearch,
   'cloud-dollar': IconCloudDollar,
@@ -163,4 +174,5 @@ export const iconComponents: Record<IconName, Component> = {
   'text-wrap': IconTextWrap,
   tool: IconTool,
   'corner-down-right': IconCornerDownRight,
+  calendar: IconCalendar,
 }
