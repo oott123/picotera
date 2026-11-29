@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>日期范围选择器 · 交互原型</title>
+<style>
+  :root {
+    --surface-0: oklch(1 0 0);
+    --surface-50: oklch(0.986 0.003 250);
+    --surface-100: oklch(0.968 0.005 250);
+    --surface-200: oklch(0.945 0.006 250);
+    --surface-300: oklch(0.905 0.008 250);
+    --ink: oklch(0.22 0.025 255);
+    --ink-muted: oklch(0.48 0.02 255);
+    --ink-faint: oklch(0.64 0.015 255);
+    --accent: oklch(0.54 0.19 262);
+    --accent-faint: oklch(0.955 0.025 262);
+    --accent-ink: oklch(0.38 0.18 262);
+    --err: oklch(0.6 0.2 25);
+    --line: oklch(0.925 0.006 255);
+    --line-soft: oklch(0.955 0.005 255);
+    --shadow-lg: 0 18px 40px -12px oklch(0.15 0.02 255 / 0.22), 0 4px 12px oklch(0.15 0.02 255 / 0.06);
+    --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 14px; }
+  body { margin: 0; padding: 24px; font: 11px/1.4 'Geist', ui-sans-serif, system-ui, sans-serif; color: var(--ink); background: var(--surface-50); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums slashed-zero; }
+  h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  .hint { color: var(--ink-muted); margin: 0 0 18px; max-width: 760px; }
+  .bar { display: flex; align-items: center; gap: 9px; padding: 12px 15px; background: var(--surface-0); border: 1px solid var(--line); border-radius: 10px; }
+  .kicker { font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  button { font: inherit; color: inherit; }
+
+  /* 触发按钮 */
+  .trigger { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4.5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-0); cursor: pointer; min-width: 220px; }
+  .trigger:hover { border-color: var(--surface-300); }
+  .trigger.open { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(0.54 0.19 262 / 0.2); }
+  .trigger .summary { flex: 1; text-align: left; white-space: nowrap; }
+  .trigger .summary.empty { color: var(--ink-faint); }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--ink-faint); border-radius: 3px; cursor: pointer; }
+  .icon-btn:hover { color: var(--ink); background: var(--surface-100); }
+  .icon-btn:disabled { visibility: hidden; }
+
+  /* 浮层 */
+  .popover { position: absolute; top: calc(100% + 4px); left: 0; z-index: 10; width: 336px; background: var(--surface-0); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-lg); cursor: default; }
+  .section { padding: 9px 12px; }
+  .section + .section { border-top: 1px solid var(--line-soft); }
+  .presets { display: flex; flex-wrap: wrap; gap: 3px; }
+  .preset { padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-0); color: var(--ink-muted); cursor: pointer; }
+  .preset:hover { background: var(--surface-100); color: var(--ink); }
+  .preset.active { background: var(--accent-faint); border-color: transparent; color: var(--accent-ink); font-weight: 500; }
+  .row { display: flex; align-items: flex-end; gap: 6px; }
+  .row .arrow { color: var(--ink-faint); padding-bottom: 6px; }
+  .field { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+  .error { color: var(--err); margin-top: 6px; min-height: 0; }
+  .error:empty { display: none; }
+
+  .date-input { display: flex; align-items: center; gap: 3px; padding: 4.5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-0); }
+  .date-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(0.54 0.19 262 / 0.2); }
+  .date-input.invalid { border-color: var(--err); }
+  .date-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-family: var(--mono); color: var(--ink); }
+  .date-input input::placeholder { color: var(--ink-faint); }
+
+  /* 日历 */
+  .cal-head { text-align: center; font-weight: 600; font-size: 11px; margin-bottom: 6px; }
+  .cal-body { display: flex; align-items: stretch; gap: 3px; }
+  .strip-col { width: 24px; flex: none; display: flex; flex-direction: column; gap: 3px; }
+  .strip { flex: 1; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink-muted); cursor: pointer; }
+  .strip:hover { background: var(--surface-100); color: var(--ink); }
+  .strip.armed { background: var(--accent-faint); color: var(--accent-ink); }
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; touch-action: none; user-select: none; }
+  .dow { text-align: center; font-size: 9px; color: var(--ink-faint); padding-bottom: 3px; }
+  .day { height: 30px; border: 0; padding: 0; background: transparent; cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--ink); position: relative; }
+  .day > span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; }
+  .day:hover > span { background: var(--surface-200); }
+  .day.other { color: var(--ink-faint); }
+  .day.today > span { box-shadow: inset 0 0 0 1px var(--surface-300); }
+  .day.in { background: var(--accent-faint); color: var(--accent-ink); }
+  .day.in:hover > span { background: oklch(0.9 0.05 262); }
+  .day.cap-s { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+  .day.cap-e { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+  .day.ep > span, .day.ep:hover > span { background: var(--accent); color: var(--surface-0); }
+
+  /* 时间 */
+  .time { display: flex; align-items: center; gap: 1px; }
+  .time .colon { color: var(--ink-faint); }
+  .seg { position: relative; }
+  .seg input { width: 30px; padding: 4.5px 0; text-align: center; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-0); font: inherit; font-family: var(--mono); color: var(--ink); outline: 0; }
+  .seg input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(0.54 0.19 262 / 0.2); }
+  .seg input:disabled { background: var(--surface-50); color: var(--ink-faint); }
+  .seg.invalid input { border-color: var(--err); }
+  .seg ul { position: absolute; top: calc(100% + 3px); left: 0; z-index: 20; margin: 0; padding: 3px 0; list-style: none; min-width: 42px; max-height: 180px; overflow-y: auto; background: var(--surface-0); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); }
+  .seg li { padding: 3px 9px; font-family: var(--mono); cursor: pointer; }
+  .seg li.active { background: var(--surface-100); }
+  .seg li.selected { color: var(--accent-ink); font-weight: 500; }
+
+  /* 调试区 */
+  .debug { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 420px; max-width: 900px; }
+  .card { background: var(--surface-0); border: 1px solid var(--line); border-radius: 10px; padding: 12px 15px; }
+  .card pre { margin: 6px 0 0; font-family: var(--mono); font-size: 10px; white-space: pre-wrap; }
+  .card .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card .actions button { padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-0); cursor: pointer; }
+  .card .actions button:hover { background: var(--surface-100); }
+  #log { max-height: 220px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<h1>日期范围选择器 · 交互原型</h1>
+<p class="hint">
+  独立原型，不依赖 dashboard。点击下方按钮打开浮层。日历上可以拖动选范围（拖到左右两侧的翻页按钮或浮层外侧会自动翻页：上半区按月、下半区按年）；点击同一个日期会循环三种状态；最上方是快捷范围。修改立即生效，emit 的值见页面下方「事件日志」。
+</p>
+
+<div class="bar">
+  <span class="kicker">时间范围</span>
+  <div id="trigger" class="trigger" tabindex="0" role="button" aria-haspopup="dialog">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-muted)"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>
+    <span id="summary" class="summary mono"></span>
+    <button id="clearAll" class="icon-btn" type="button" title="清除" aria-label="清除">✕</button>
+    <div id="popover" class="popover" hidden></div>
+  </div>
+</div>
+
+<div class="debug">
+  <div class="card">
+    <div class="kicker">外部 modelValue（模拟父组件 / 路由）</div>
+    <pre id="model"></pre>
+    <div class="actions">
+      <button data-ext="7d">外部设为最近 7 天</button>
+      <button data-ext="clear">外部清空</button>
+      <button data-ext="bad">外部设为无法解析的值</button>
+    </div>
+    <div class="kicker" style="margin-top:12px">内部草稿 / 点击循环</div>
+    <pre id="state"></pre>
+  </div>
+  <div class="card">
+    <div class="kicker">事件日志（emit）</div>
+    <pre id="log"></pre>
+  </div>
+</div>
+
+<script>
+// ───────────── 纯逻辑（对应 src/lib/dateRange.ts） ─────────────
+const pad = (n, w = 2) => String(n).padStart(w, '0')
+const DEF = { start: { hour: 0, minute: 0, second: 0 }, end: { hour: 23, minute: 59, second: 59 } }
+const fmtDate = (d) => `${pad(d.year, 4)}-${pad(d.month)}-${pad(d.day)}`
+const fmtTime = (t) => `${pad(t.hour)}:${pad(t.minute)}:${pad(t.second)}`
+const dayNum = (d) => Date.UTC(d.year, d.month - 1, d.day) / 86400000
+const cmpDate = (a, b) => dayNum(a) - dayNum(b)
+const sameDate = (a, b) => !!a && !!b && cmpDate(a, b) === 0
+const secs = (t) => t.hour * 3600 + t.minute * 60 + t.second
+const sameTime = (a, b) => secs(a) === secs(b)
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate()
+const today = () => { const n = new Date(); return { year: n.getFullYear(), month: n.getMonth() + 1, day: n.getDate() } }
+const parseDateAttr = (s) => { const [y, m, d] = s.split('-').map(Number); return { year: y, month: m, day: d } }
+
+function localOf(ep) {
+  const { date: d, time: t } = ep
+  return new Date(d.year, d.month - 1, d.day, t.hour, t.minute, t.second)
+}
+function toValue(r) {
+  return {
+    startAt: r.start ? localOf(r.start).toISOString() : '',
+    endAt: r.end ? new Date(localOf(r.end).getTime() + 1000).toISOString() : '',
+  }
+}
+function epFromDate(dt) {
+  return {
+    date: { year: dt.getFullYear(), month: dt.getMonth() + 1, day: dt.getDate() },
+    time: { hour: dt.getHours(), minute: dt.getMinutes(), second: dt.getSeconds() },
+  }
+}
+function fromValue(v) {
+  let invalid = false
+  const one = (s, shift) => {
+    if (s === '') return null
+    const t = Date.parse(s)
+    if (Number.isNaN(t)) { invalid = true; return null }
+    return epFromDate(new Date(Math.floor((t - shift) / 1000) * 1000))
+  }
+  return { draft: { start: one(v.startAt, 0), end: one(v.endAt, 1000) }, invalid }
+}
+function normalize(r) {
+  if (r.start && r.end && sameDate(r.start.date, r.end.date) && secs(r.start.time) > secs(r.end.time)) {
+    return { start: { date: r.start.date, time: { ...DEF.start } }, end: { date: r.end.date, time: { ...DEF.end } } }
+  }
+  return r
+}
+function setSide(r, side, date) {
+  const ep = r[side]
+  return { ...r, [side]: { date, time: ep ? ep.time : { ...DEF[side] } } }
+}
+function nearestSide(r, d) {
+  const ds = r.start ? Math.abs(cmpDate(d, r.start.date)) : Infinity
+  const de = r.end ? Math.abs(cmpDate(d, r.end.date)) : Infinity
+  return ds <= de ? 'start' : 'end'
+}
+function moveNearest(r, d) { return normalize(setSide(r, nearestSide(r, d), d)) }
+function moveOther(r, d) {
+  const side = nearestSide(r, d) === 'start' ? 'end' : 'start'
+  let n = setSide(r, side, d)
+  if (n.start && n.end && cmpDate(n.start.date, n.end.date) > 0) {
+    n = { start: { date: n.end.date, time: n.start.time }, end: { date: n.start.date, time: n.end.time } }
+  }
+  return normalize(n)
+}
+function monthGrid(year, month) {
+  const first = new Date(Date.UTC(year, month - 1, 1))
+  const offset = (first.getUTCDay() + 6) % 7 // 周一为第一天
+  const out = []
+  for (let i = 0; i < 42; i++) {
+    const dt = new Date(Date.UTC(year, month - 1, 1 - offset + i))
+    out.push({ year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() })
+  }
+  return out
+}
+// 快捷范围：都按整天、默认时间计算，结果是绝对范围
+const shiftDays = (d, n) => { const dt = new Date(Date.UTC(d.year, d.month - 1, d.day + n)); return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() } }
+const dayRange = (from, to) => ({ start: { date: from, time: { ...DEF.start } }, end: { date: to, time: { ...DEF.end } } })
+const PRESETS = [
+  { key: 'today', label: '今天', title: '今天', range: (t) => dayRange(t, t) },
+  { key: '7d', label: '7 天', title: '最近 7 天（含今天）', range: (t) => dayRange(shiftDays(t, -6), t) },
+  { key: '14d', label: '14 天', title: '最近 14 天（含今天）', range: (t) => dayRange(shiftDays(t, -13), t) },
+  { key: '30d', label: '30 天', title: '最近 30 天（含今天）', range: (t) => dayRange(shiftDays(t, -29), t) },
+  {
+    key: 'week', label: '本周', title: '本周一至本周日',
+    range: (t) => { const dow = (new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay() + 6) % 7; return dayRange(shiftDays(t, -dow), shiftDays(t, 6 - dow)) },
+  },
+  { key: 'month', label: '本月', title: '本月 1 日至月末', range: (t) => dayRange({ ...t, day: 1 }, { ...t, day: daysIn(t.year, t.month) }) },
+]
+const sameEndpoint = (a, b) => (!a && !b) || (!!a && !!b && sameDate(a.date, b.date) && sameTime(a.time, b.time))
+const sameDraft = (a, b) => sameEndpoint(a.start, b.start) && sameEndpoint(a.end, b.end)
+
+function addMonth(vm, delta) {
+  const idx = vm.year * 12 + (vm.month - 1) + delta
+  return { year: Math.floor(idx / 12), month: (idx % 12) + 1 }
+}
+
+// ───────────── 组件状态 ─────────────
+let model = { startAt: '', endAt: '' } // 父组件持有的 v-model
+let draft = { start: null, end: null }
+let invalidExternal = false
+let cycle = null // { base, anchor, step }
+let viewMonth = { year: today().year, month: today().month }
+let drag = null // { anchor, hover, moved, zone, timer, interval }
+let open = false
+let dateError = ''
+let timeError = ''
+
+const $ = (id) => document.getElementById(id)
+const triggerEl = $('trigger')
+const popEl = $('popover')
+
+function log(msg) {
+  const el = $('log')
+  const t = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  el.textContent = `[${t}] ${msg}\n` + el.textContent
+}
+
+function emitIfChanged() {
+  const v = toValue(draft)
+  if (v.startAt !== model.startAt || v.endAt !== model.endAt) {
+    model = v
+    log(`update:modelValue ${JSON.stringify(v)}`)
+  }
+}
+
+// opts.keepCycle 只有日期点击会传
+function setDraft(next, opts = {}) {
+  draft = next
+  if (!opts.keepCycle) cycle = null
+  invalidExternal = false
+  dateError = ''
+  timeError = ''
+  emitIfChanged()
+  renderAll(true) // 草稿变了：所有输入框同步为新值并清除错误
+}
+
+function setModelExternally(v) {
+  model = v
+  log(`外部设置 ${JSON.stringify(v)}`)
+  const cur = toValue(draft)
+  if (cur.startAt !== v.startAt || cur.endAt !== v.endAt) {
+    const parsed = fromValue(v)
+    draft = parsed.draft
+    invalidExternal = parsed.invalid
+    cycle = null
+    dateError = ''
+    timeError = ''
+  }
+  renderAll(true)
+}
+
+// ───────────── 触发按钮 ─────────────
+function epSummary(ep, side) {
+  if (!ep) return '不限'
+  return sameTime(ep.time, DEF[side]) ? fmtDate(ep.date) : `${fmtDate(ep.date)} ${fmtTime(ep.time)}`
+}
+function renderTrigger() {
+  const s = $('summary')
+  if (!draft.start && !draft.end) {
+    s.textContent = '不限时间'
+    s.classList.add('empty')
+  } else {
+    s.textContent = `${epSummary(draft.start, 'start')} → ${epSummary(draft.end, 'end')}`
+    s.classList.remove('empty')
+  }
+  $('clearAll').disabled = !draft.start && !draft.end
+  triggerEl.style.borderColor = invalidExternal ? 'var(--err)' : ''
+  triggerEl.title = invalidExternal ? '时间范围无法解析，已按未选处理' : ''
+  triggerEl.classList.toggle('open', open)
+}
+
+$('clearAll').addEventListener('click', (e) => {
+  e.stopPropagation()
+  dateError = ''
+  timeError = ''
+  setDraft({ start: null, end: null })
+})
+
+function openPopover() {
+  open = true
+  const d = draft.end?.date ?? draft.start?.date ?? today()
+  viewMonth = { year: d.year, month: d.month }
+  popEl.hidden = false
+  renderAll(true)
+}
+function closePopover() {
+  open = false
+  cycle = null
+  popEl.hidden = true
+  renderAll()
+}
+triggerEl.addEventListener('click', (e) => {
+  if (popEl.contains(e.target)) return
+  open ? closePopover() : openPopover()
+})
+triggerEl.addEventListener('keydown', (e) => {
+  if (popEl.contains(e.target)) return
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open ? closePopover() : openPopover() }
+})
+document.addEventListener('mousedown', (e) => {
+  if (!open) return
+  if (triggerEl.contains(e.target)) return
+  closePopover()
+}, true)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !open) return
+  if (drag) { cancelDrag(); log('拖动已取消'); return }
+  closePopover()
+})
+
+// ───────────── 面板骨架 ─────────────
+popEl.innerHTML = `
+  <div class="section"><div class="presets" id="presets"></div></div>
+  <div class="section">
+    <div class="row">
+      <label class="field"><span class="kicker">开始日</span><div class="date-input" id="din-start"></div></label>
+      <span class="arrow">→</span>
+      <label class="field"><span class="kicker">结束日</span><div class="date-input" id="din-end"></div></label>
+    </div>
+    <div class="error" id="dateError"></div>
+  </div>
+  <div class="section">
+    <div class="cal-head mono" id="calHead"></div>
+    <div class="cal-body">
+      <div class="strip-col" id="prevCol">
+        <button class="strip" data-delta="-1" type="button" title="上个月" aria-label="上个月"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg></button>
+        <button class="strip" data-delta="-12" type="button" title="上一年" aria-label="上一年"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7l-5 5l5 5"/><path d="M17 7l-5 5l5 5"/></svg></button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="strip-col" id="nextCol">
+        <button class="strip" data-delta="1" type="button" title="下个月" aria-label="下个月"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></button>
+        <button class="strip" data-delta="12" type="button" title="下一年" aria-label="下一年"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5l-5 5"/><path d="M13 7l5 5l-5 5"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="row">
+      <div class="field"><span class="kicker">开始时间</span><div class="time" id="tin-start"></div></div>
+      <span class="arrow">→</span>
+      <div class="field"><span class="kicker">结束时间</span><div class="time" id="tin-end"></div></div>
+    </div>
+    <div class="error" id="timeError"></div>
+  </div>`
+popEl.addEventListener('mousedown', (e) => e.stopPropagation())
+
+// ───────────── 日期输入 ─────────────
+function makeDateInput(side) {
+  const box = $(`din-${side}`)
+  box.innerHTML = `<input type="text" placeholder="不限" spellcheck="false" autocomplete="off" />
+    <button type="button" class="icon-btn" title="清除" aria-label="清除">✕</button>`
+  const input = box.querySelector('input')
+  const clearBtn = box.querySelector('button')
+  let invalid = false
+  const draftText = () => (draft[side] ? fmtDate(draft[side].date) : '')
+
+  function commit() {
+    const text = input.value
+    if (text === draftText()) { invalid = false; return }
+    if (text === '') {
+      invalid = false
+      dateError = ''
+      setDraft({ ...draft, [side]: null })
+      return
+    }
+    let err = ''
+    let date = null
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) err = '日期格式应为 YYYY-MM-DD'
+    else {
+      const [y, m, d] = text.split('-').map(Number)
+      if (y < 1 || m < 1 || m > 12 || d < 1 || d > daysIn(y, m)) err = '日期不存在'
+      else date = { year: y, month: m, day: d }
+    }
+    let next = null
+    if (!err) {
+      next = setSide(draft, side, date)
+      if (next.start && next.end && cmpDate(next.start.date, next.end.date) > 0) err = '开始日不能晚于结束日'
+    }
+    if (err) {
+      invalid = true
+      dateError = err
+      renderErrors()
+      box.classList.add('invalid')
+      return
+    }
+    invalid = false
+    dateError = ''
+    viewMonth = { year: date.year, month: date.month }
+    setDraft(normalize(next))
+  }
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit() }
+    else if (e.key === 'Escape' && input.value !== draftText()) {
+      e.stopPropagation()
+      input.value = draftText()
+      invalid = false
+      dateError = ''
+      renderAll()
+    }
+  })
+  input.addEventListener('blur', commit)
+  input.addEventListener('focus', () => {
+    if (draft[side]) { viewMonth = { year: draft[side].date.year, month: draft[side].date.month }; renderCalendar() }
+  })
+  input.addEventListener('input', () => { clearBtn.disabled = input.value === '' })
+  clearBtn.addEventListener('mousedown', (e) => e.preventDefault())
+  clearBtn.addEventListener('click', (e) => {
+    e.preventDefault()
+    input.value = ''
+    invalid = false
+    dateError = ''
+    setDraft({ ...draft, [side]: null })
+  })
+
+  return {
+    sync(force) {
+      if (force) { input.value = draftText(); invalid = false }
+      box.classList.toggle('invalid', invalid)
+      clearBtn.disabled = input.value === ''
+    },
+  }
+}
+
+// ───────────── 时间输入 ─────────────
+const SEG = {
+  hour: { options: Array.from({ length: 24 }, (_, i) => i), max: 23, msg: '小时应为 0–23 的整数' },
+  minute: { options: [0, 15, 30, 45], max: 59, msg: '分钟应为 0–59 的整数' },
+  second: { options: [0, 59], max: 59, msg: '秒应为 0–59 的整数' },
+}
+
+function makeSegment(side, field) {
+  const wrap = document.createElement('div')
+  wrap.className = 'seg'
+  wrap.innerHTML = `<input type="text" inputmode="numeric" maxlength="2" spellcheck="false" autocomplete="off" />`
+  const input = wrap.querySelector('input')
+  const spec = SEG[field]
+  let list = null
+  let active = -1
+  let invalid = false
+  const curText = () => (draft[side] ? pad(draft[side].time[field]) : '--')
+
+  function closeList() { list?.remove(); list = null }
+  function openList() {
+    if (!draft[side] || list) return
+    list = document.createElement('ul')
+    const cur = draft[side].time[field]
+    active = Math.max(0, spec.options.indexOf(cur))
+    spec.options.forEach((v, i) => {
+      const li = document.createElement('li')
+      li.textContent = pad(v)
+      if (v === cur) li.classList.add('selected')
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); pick(v) })
+      li.addEventListener('mouseenter', () => { active = i; paintActive() })
+      list.appendChild(li)
+    })
+    wrap.appendChild(list)
+    paintActive()
+  }
+  function paintActive() {
+    if (!list) return
+    ;[...list.children].forEach((li, i) => li.classList.toggle('active', i === active))
+    list.children[active]?.scrollIntoView({ block: 'nearest' })
+  }
+  function apply(v) {
+    const ep = draft[side]
+    const next = { ...draft, [side]: { date: ep.date, time: { ...ep.time, [field]: v } } }
+    if (next.start && next.end && sameDate(next.start.date, next.end.date) && secs(next.start.time) > secs(next.end.time)) {
+      return '开始时间不能晚于结束时间'
+    }
+    setDraft(next)
+    return ''
+  }
+  function fail(err) {
+    invalid = true
+    timeError = err
+    wrap.classList.add('invalid')
+    renderErrors()
+  }
+  function pick(v) {
+    closeList()
+    const err = apply(v)
+    if (err) fail(err)
+  }
+  function commit() {
+    if (!draft[side]) return
+    const text = input.value
+    if (text === curText()) { if (invalid) { invalid = false; timeError = ''; renderAll() } return }
+    let v
+    if (text === '') v = DEF[side][field]
+    else if (!/^\d{1,2}$/.test(text) || Number(text) > spec.max) return fail(spec.msg)
+    else v = Number(text)
+    const err = apply(v)
+    if (err) fail(err)
+  }
+
+  input.addEventListener('focus', () => { openList(); input.select() })
+  input.addEventListener('click', openList)
+  input.addEventListener('input', closeList)
+  input.addEventListener('blur', () => { closeList(); commit() })
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (!list) openList()
+      else { active = Math.min(spec.options.length - 1, active + 1); paintActive() }
+    } else if (e.key === 'ArrowUp' && list) {
+      e.preventDefault()
+      active = Math.max(0, active - 1); paintActive()
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (list) pick(spec.options[active])
+      else commit()
+    } else if (e.key === 'Escape') {
+      if (list) { e.stopPropagation(); closeList() }
+      else if (input.value !== curText()) {
+        e.stopPropagation()
+        input.value = curText()
+        invalid = false
+        timeError = ''
+        renderAll()
+      }
+    }
+  })
+
+  return {
+    el: wrap,
+    sync(force) {
+      input.disabled = !draft[side]
+      if (force) { input.value = curText(); invalid = false }
+      wrap.classList.toggle('invalid', invalid)
+    },
+  }
+}
+
+function makeTimeInput(side) {
+  const box = $(`tin-${side}`)
+  const segs = ['hour', 'minute', 'second'].map((f) => makeSegment(side, f))
+  segs.forEach((s, i) => {
+    if (i > 0) { const c = document.createElement('span'); c.className = 'colon'; c.textContent = ':'; box.appendChild(c) }
+    box.appendChild(s.el)
+  })
+  const reset = document.createElement('button')
+  reset.type = 'button'
+  reset.className = 'icon-btn'
+  reset.style.marginLeft = '3px'
+  reset.textContent = '✕'
+  reset.title = `重置为 ${fmtTime(DEF[side])}`
+  reset.addEventListener('mousedown', (e) => e.preventDefault())
+  reset.addEventListener('click', () => {
+    const ep = draft[side]
+    if (!ep) return
+    const next = { ...draft, [side]: { date: ep.date, time: { ...DEF[side] } } }
+    if (next.start && next.end && sameDate(next.start.date, next.end.date) && secs(next.start.time) > secs(next.end.time)) {
+      timeError = '开始时间不能晚于结束时间'
+      renderErrors()
+      return
+    }
+    timeError = ''
+    setDraft(next)
+  })
+  box.appendChild(reset)
+  return {
+    sync(force) {
+      segs.forEach((s) => s.sync(force))
+      reset.disabled = !draft[side] || sameTime(draft[side].time, DEF[side])
+    },
+  }
+}
+
+// ───────────── 快捷范围 ─────────────
+const presetEls = PRESETS.map((pr) => {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'preset'
+  b.textContent = pr.label
+  b.title = pr.title
+  b.addEventListener('click', () => {
+    const next = pr.range(today())
+    viewMonth = { year: next.end.date.year, month: next.end.date.month }
+    setDraft(next)
+  })
+  $('presets').appendChild(b)
+  return b
+})
+function renderPresets() {
+  const t = today()
+  PRESETS.forEach((pr, i) => presetEls[i].classList.toggle('active', sameDraft(draft, pr.range(t))))
+}
+
+const dateInputs = { start: makeDateInput('start'), end: makeDateInput('end') }
+const timeInputs = { start: makeTimeInput('start'), end: makeTimeInput('end') }
+
+// ───────────── 日历 ─────────────
+const gridEl = $('grid')
+const prevCol = $('prevCol')
+const stripEls = [...popEl.querySelectorAll('.strip')]
+
+function flip(delta) {
+  viewMonth = addMonth(viewMonth, delta)
+  renderCalendar()
+}
+stripEls.forEach((el) => el.addEventListener('click', () => flip(Number(el.dataset.delta))))
+
+function visibleRange() {
+  if (drag && drag.moved) {
+    const [a, b] = cmpDate(drag.anchor, drag.hover) <= 0 ? [drag.anchor, drag.hover] : [drag.hover, drag.anchor]
+    return { s: a, e: b, any: true }
+  }
+  return { s: draft.start?.date ?? null, e: draft.end?.date ?? null, any: !!(draft.start || draft.end) }
+}
+
+function renderCalendar() {
+  $('calHead').textContent = `${viewMonth.year} 年 ${viewMonth.month} 月`
+  const r = visibleRange()
+  const t = today()
+  let html = ['一', '二', '三', '四', '五', '六', '日'].map((d) => `<div class="dow">${d}</div>`).join('')
+  const cells = monthGrid(viewMonth.year, viewMonth.month)
+  cells.forEach((d, i) => {
+    const cls = ['day']
+    if (d.month !== viewMonth.month) cls.push('other')
+    if (sameDate(d, t)) cls.push('today')
+    const inRange = r.any && (!r.s || cmpDate(d, r.s) >= 0) && (!r.e || cmpDate(d, r.e) <= 0)
+    if (inRange) {
+      cls.push('in')
+      const col = i % 7
+      if (col === 0 || sameDate(d, r.s)) cls.push('cap-s')
+      if (col === 6 || sameDate(d, r.e)) cls.push('cap-e')
+    }
+    if (sameDate(d, r.s) || sameDate(d, r.e)) cls.push('ep')
+    html += `<button type="button" class="${cls.join(' ')}" data-date="${fmtDate(d)}"><span>${d.day}</span></button>`
+  })
+  gridEl.innerHTML = html
+  stripEls.forEach((el) => el.classList.toggle('armed', drag?.zone === Number(el.dataset.delta)))
+}
+
+function onDayClick(d) {
+  if (cycle && sameDate(cycle.anchor, d)) cycle = { ...cycle, step: (cycle.step + 1) % 3 }
+  else cycle = { base: draft, anchor: d, step: 1 }
+  const next = cycle.step === 0 ? cycle.base : cycle.step === 1 ? moveNearest(cycle.base, d) : moveOther(cycle.base, d)
+  dateError = ''
+  timeError = ''
+  setDraft(next, { keepCycle: true })
+}
+
+function onDragSelect(from, to) {
+  const next = normalize({
+    start: { date: from, time: draft.start ? draft.start.time : { ...DEF.start } },
+    end: { date: to, time: draft.end ? draft.end.time : { ...DEF.end } },
+  })
+  dateError = ''
+  timeError = ''
+  setDraft(next)
+}
+
+gridEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  const cell = e.target.closest('[data-date]')
+  if (!cell) return
+  e.preventDefault()
+  document.activeElement?.blur?.() // 让正在编辑的输入框先提交
+  const d = parseDateAttr(cell.dataset.date)
+  drag = { anchor: d, hover: d, moved: false, zone: null, timer: 0, interval: 0 }
+  document.addEventListener('pointermove', onDragMove)
+  document.addEventListener('pointerup', onDragUp)
+  document.addEventListener('pointercancel', cancelDrag)
+})
+// 键盘（Enter / Space）触发的 click 的 detail 为 0；鼠标点击已由 pointerup 处理
+gridEl.addEventListener('click', (e) => {
+  if (e.detail !== 0) return
+  const cell = e.target.closest('[data-date]')
+  if (cell) onDayClick(parseDateAttr(cell.dataset.date))
+})
+
+function stopZoneTimers() {
+  clearTimeout(drag.timer)
+  clearInterval(drag.interval)
+}
+function onDragMove(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-date]')
+  let dirty = false
+  if (el && gridEl.contains(el)) {
+    const d = parseDateAttr(el.dataset.date)
+    if (!sameDate(d, drag.hover)) {
+      drag.hover = d
+      if (!sameDate(d, drag.anchor)) drag.moved = true
+      dirty = true
+    }
+  }
+  // 翻页区：左右由横坐标决定，月 / 年由纵坐标相对翻页按钮列竖向中线决定；zone 即翻页的月数
+  const rect = gridEl.getBoundingClientRect()
+  const col = prevCol.getBoundingClientRect()
+  const step = e.clientY < col.top + col.height / 2 ? 1 : 12
+  const zone = e.clientX < rect.left ? -step : e.clientX > rect.right ? step : null
+  if (zone !== drag.zone) {
+    stopZoneTimers()
+    drag.zone = zone
+    if (zone) {
+      const delta = zone
+      drag.timer = setTimeout(() => {
+        flip(delta)
+        drag.interval = setInterval(() => flip(delta), 600)
+      }, 350)
+    }
+    dirty = true
+  }
+  if (dirty) renderCalendar()
+}
+function endDrag() {
+  stopZoneTimers()
+  document.removeEventListener('pointermove', onDragMove)
+  document.removeEventListener('pointerup', onDragUp)
+  document.removeEventListener('pointercancel', cancelDrag)
+  const d = drag
+  drag = null
+  return d
+}
+function onDragUp() {
+  const d = endDrag()
+  if (!d.moved) onDayClick(d.anchor)
+  else {
+    const [a, b] = cmpDate(d.anchor, d.hover) <= 0 ? [d.anchor, d.hover] : [d.hover, d.anchor]
+    onDragSelect(a, b)
+  }
+}
+function cancelDrag() {
+  if (!drag) return
+  endDrag()
+  renderCalendar()
+}
+
+// ───────────── 渲染 ─────────────
+function renderErrors() {
+  $('dateError').textContent = dateError
+  $('timeError').textContent = timeError
+}
+function renderDebug() {
+  $('model').textContent = JSON.stringify(model, null, 2)
+  const ep = (e, side) => (e ? `${fmtDate(e.date)} ${fmtTime(e.time)}` : side === 'start' ? '-∞' : '+∞')
+  const r = (x) => `${ep(x.start, 'start')} ~ ${ep(x.end, 'end')}`
+  $('state').textContent =
+    `草稿：${r(draft)}\n` +
+    (cycle ? `点击循环：anchor=${fmtDate(cycle.anchor)} step=${cycle.step}\n  base：${r(cycle.base)}` : '点击循环：无')
+}
+function renderAll(force = false) {
+  renderTrigger()
+  if (open) {
+    dateInputs.start.sync(force)
+    dateInputs.end.sync(force)
+    timeInputs.start.sync(force)
+    timeInputs.end.sync(force)
+    renderErrors()
+    renderPresets()
+    renderCalendar()
+  }
+  renderDebug()
+}
+
+// ───────────── 调试按钮 ─────────────
+document.querySelectorAll('[data-ext]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const kind = b.dataset.ext
+    if (kind === 'clear') return setModelExternally({ startAt: '', endAt: '' })
+    if (kind === 'bad') return setModelExternally({ startAt: 'not-a-date', endAt: '' })
+    const t = today()
+    const end = new Date(t.year, t.month - 1, t.day + 1)
+    const start = new Date(t.year, t.month - 1, t.day - 6)
+    setModelExternally({ startAt: start.toISOString(), endAt: end.toISOString() })
+  }),
+)
+
+renderAll()
+</script>
+</body>
+</html>
