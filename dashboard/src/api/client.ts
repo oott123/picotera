@@ -28,7 +28,7 @@ import type {
   AdminOverviewDimension,
   AdminOverviewSeriesDimension,
   AdminOverviewSummaryView,
-  PricingMatchCandidate,
+  ModelMetadataMatchCandidate,
   ProjectView,
   ProviderEndpointView,
   ProviderView,
@@ -186,17 +186,19 @@ export async function fetchProviderModels(
   return data
 }
 
-export async function matchPricing(targetModel: string): Promise<PricingMatchCandidate[]> {
-  const { data, error } = await api.POST('/api/picotera/pricing/matches', {
+export async function matchModelMetadata(
+  targetModel: string,
+): Promise<ModelMetadataMatchCandidate[]> {
+  const { data, error } = await api.POST('/api/picotera/model-metadata/matches', {
     body: { targetModel },
   })
-  if (error) fail(error, '匹配价格失败')
+  if (error) fail(error, '匹配模型元数据失败')
   return data.candidates ?? []
 }
 
-export async function refreshPricing(): Promise<void> {
-  const { error } = await api.POST('/api/picotera/pricing/refresh')
-  if (error) fail(error, '在线更新价格表失败')
+export async function refreshModelMetadata(): Promise<void> {
+  const { error } = await api.POST('/api/picotera/model-metadata/refresh')
+  if (error) fail(error, '在线更新模型元数据失败')
 }
 
 export async function listScripts(): Promise<ScriptView[]> {

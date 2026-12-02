@@ -1,6 +1,8 @@
-package pricing
+package modelmeta
 
 import (
+	"fmt"
+	"math"
 	"sort"
 	"strings"
 
@@ -13,6 +15,19 @@ type catalog struct {
 	SchemaVersion string     `json:"schema_version"`
 	GeneratedAt   string     `json:"generated_at"`
 	Providers     []provider `json:"providers"`
+
+	// entries is every model converted once by parseCatalog.
+	entries []entry
+}
+
+// entry is a catalog model with its metadata already converted.
+type entry struct {
+	providerID   string
+	providerName string
+	id           string
+	name         string
+	aliases      []string
+	metadata     contract.ModelMetadata
 }
 
 type provider struct {
@@ -28,6 +43,15 @@ type model struct {
 	Currency string               `json:"currency"`
 	Unit     string               `json:"unit"`
 	Prices   map[string]*priceDef `json:"prices"`
+
+	Limits          limits   `json:"limits"`
+	InputModalities []string `json:"input_modalities"`
+}
+
+type limits struct {
+	ContextTokens   *int64 `json:"context_tokens"`
+	MaxInputTokens  *int64 `json:"max_input_tokens"`
+	MaxOutputTokens *int64 `json:"max_output_tokens"`
 }
 
 type priceDef struct {
@@ -43,7 +67,7 @@ type tier struct {
 }
 
 type matchedCandidate struct {
-	contract.PricingMatchCandidate
+	contract.ModelMetadataMatchCandidate
 	exact bool
 }
 
@@ -85,48 +109,42 @@ func minScore(target string, candidates ...string) int {
 	return best
 }
 
-// match returns the best pricing candidates in c for target. Matching uses
-// target exactly as provided.
-func (c *catalog) match(target string, limit int) []contract.PricingMatchCandidate {
+// match returns the best candidates in c for target. Matching uses target
+// exactly as provided.
+func (c *catalog) match(target string, limit int) []contract.ModelMetadataMatchCandidate {
 	var matches []matchedCandidate
-	for _, p := range c.Providers {
-		for _, m := range p.Models {
-			pricing, ok := convertModelPricing(m)
-			if !ok {
-				continue
+	for _, e := range c.entries {
+		score := minScore(target, e.id, stripLastSlash(e.id))
+		for _, alias := range e.aliases {
+			d := minScore(target, alias, stripLastSlash(alias))
+			if d < score {
+				score = d
 			}
-			score := minScore(target, m.ID, stripLastSlash(m.ID))
-			for _, alias := range m.Aliases {
-				d := minScore(target, alias, stripLastSlash(alias))
-				if d < score {
-					score = d
-				}
-			}
-			strippedTarget := stripLastSlash(target)
-			if strippedTarget != target {
-				d := minScore(strippedTarget, m.ID, stripLastSlash(m.ID))
-				if d < score {
-					score = d
-				}
-				for _, alias := range m.Aliases {
-					d := minScore(strippedTarget, alias, stripLastSlash(alias))
-					if d < score {
-						score = d
-					}
-				}
-			}
-			matches = append(matches, matchedCandidate{
-				PricingMatchCandidate: contract.PricingMatchCandidate{
-					ProviderID:   p.ID,
-					ProviderName: p.Name,
-					ModelID:      m.ID,
-					ModelName:    m.Name,
-					Score:        score,
-					Pricing:      pricing,
-				},
-				exact: m.ID == target,
-			})
 		}
+		strippedTarget := stripLastSlash(target)
+		if strippedTarget != target {
+			d := minScore(strippedTarget, e.id, stripLastSlash(e.id))
+			if d < score {
+				score = d
+			}
+			for _, alias := range e.aliases {
+				d := minScore(strippedTarget, alias, stripLastSlash(alias))
+				if d < score {
+					score = d
+				}
+			}
+		}
+		matches = append(matches, matchedCandidate{
+			ModelMetadataMatchCandidate: contract.ModelMetadataMatchCandidate{
+				ProviderID:    e.providerID,
+				ProviderName:  e.providerName,
+				ModelID:       e.id,
+				ModelName:     e.name,
+				Score:         score,
+				ModelMetadata: e.metadata,
+			},
+			exact: e.id == target,
+		})
 	}
 
 	sort.Slice(matches, func(i, j int) bool {
@@ -146,11 +164,44 @@ func (c *catalog) match(target string, limit int) []contract.PricingMatchCandida
 	if limit > 0 && len(matches) > limit {
 		matches = matches[:limit]
 	}
-	out := make([]contract.PricingMatchCandidate, len(matches))
+	out := make([]contract.ModelMetadataMatchCandidate, len(matches))
 	for i := range matches {
-		out[i] = matches[i].PricingMatchCandidate
+		out[i] = matches[i].ModelMetadataMatchCandidate
 	}
 	return out
+}
+
+// convertModelMetadata converts a catalog model into its metadata. Pricing the
+// conversion can't express leaves Pricing nil; out-of-range limits and invalid
+// modalities are errors.
+func convertModelMetadata(m model) (contract.ModelMetadata, error) {
+	var meta contract.ModelMetadata
+	if pricing, ok := convertModelPricing(m); ok {
+		meta.Pricing = &pricing
+	}
+	for _, f := range []struct {
+		name string
+		src  *int64
+		dest **int32
+	}{
+		{"context_tokens", m.Limits.ContextTokens, &meta.ContextTokens},
+		{"max_input_tokens", m.Limits.MaxInputTokens, &meta.MaxInputTokens},
+		{"max_output_tokens", m.Limits.MaxOutputTokens, &meta.MaxOutputTokens},
+	} {
+		if f.src == nil {
+			continue
+		}
+		if *f.src < 1 || *f.src > math.MaxInt32 {
+			return contract.ModelMetadata{}, fmt.Errorf("limits.%s must be between 1 and %d", f.name, math.MaxInt32)
+		}
+		v := int32(*f.src)
+		*f.dest = &v
+	}
+	meta.InputModalities = m.InputModalities
+	if err := meta.Validate(); err != nil {
+		return contract.ModelMetadata{}, err
+	}
+	return meta, nil
 }
 
 func convertModelPricing(m model) (contract.Pricing, bool) {

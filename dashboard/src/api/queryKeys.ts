@@ -120,9 +120,9 @@ export const queryKeys = {
     all: ['requestLive'] as const,
     detail: (id: string) => ['requestLive', id] as const,
   },
-  pricingMatches: {
-    all: ['pricingMatches'] as const,
-    model: (model: string) => ['pricingMatches', model] as const,
+  modelMetadataMatches: {
+    all: ['modelMetadataMatches'] as const,
+    model: (model: string) => ['modelMetadataMatches', model] as const,
   },
   fetchModels: {
     all: ['fetchModels'] as const,

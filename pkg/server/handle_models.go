@@ -24,7 +24,7 @@ func (s *Server) handleGetModel(ctx context.Context, input *contract.GetModelReq
 }
 
 func (s *Server) handlePutModel(ctx context.Context, input *contract.PutModelRequest) (*contract.GetModelResponse, error) {
-	if err := input.Body.Pricing.Validate(); err != nil {
+	if err := input.Body.ModelMetadata.Validate(); err != nil {
 		return nil, huma.Error400BadRequest(err.Error())
 	}
 	params, err := contract.FromModelView(&input.Body)

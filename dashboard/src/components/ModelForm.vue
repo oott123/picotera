@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { SidePanel, Button, Input, Field } from '@/ui'
 import PricingEditor from '@/components/PricingEditor.vue'
 import AnnotationsEditor from '@/components/AnnotationsEditor.vue'
-import type { ModelView, Pricing } from '@/api'
+import type { InputModality, ModelView, Pricing } from '@/api'
 import { invalidateModels, upsertModel } from '@/api/client'
+import { inputModalityOptions } from '@/utils/modelMetadata'
 
 const emit = defineEmits<{ close: [] }>()
 const props = defineProps<{
@@ -21,8 +22,26 @@ const form = ref({
   name: props.model?.name ?? props.defaultName ?? '',
   disabled: props.model?.disabled ?? false,
   pricing: (props.model?.pricing ?? null) as Pricing | null,
+  contextTokens: props.model?.contextTokens?.toString() ?? '',
+  maxInputTokens: props.model?.maxInputTokens?.toString() ?? '',
+  maxOutputTokens: props.model?.maxOutputTokens?.toString() ?? '',
+  inputModalities: [...(props.model?.inputModalities ?? [])] as InputModality[],
   annotations: { ...props.model?.annotations } as Record<string, string>,
 })
+
+const tokenFields = [
+  { key: 'contextTokens', label: '上下文长度' },
+  { key: 'maxInputTokens', label: '最大输入 tokens' },
+  { key: 'maxOutputTokens', label: '最大输出 tokens' },
+] as const
+
+// Empty is unknown (undefined); anything but a positive int32 is invalid (null).
+function parseTokenLimit(raw: string): number | undefined | null {
+  if (raw === '') return undefined
+  if (!/^[1-9]\d*$/.test(raw)) return null
+  const n = Number(raw)
+  return n <= 2147483647 ? n : null
+}
 const saving = ref(false)
 const error = ref('')
 const saveMutation = useMutation({
@@ -31,14 +50,26 @@ const saveMutation = useMutation({
 })
 
 async function submit() {
-  saving.value = true
   error.value = ''
-  const body = {
+  const body: ModelView = {
     name: form.value.name,
     disabled: form.value.disabled,
     annotations: form.value.annotations,
     ...(form.value.pricing ? { pricing: form.value.pricing } : {}),
   }
+  for (const field of tokenFields) {
+    const n = parseTokenLimit(form.value[field.key])
+    if (n === null) {
+      error.value = `${field.label}必须是正整数`
+      return
+    }
+    if (n !== undefined) body[field.key] = n
+  }
+  const modalities = inputModalityOptions
+    .map((o) => o.value)
+    .filter((m) => form.value.inputModalities.includes(m))
+  if (modalities.length) body.inputModalities = modalities
+  saving.value = true
   try {
     await saveMutation.mutateAsync(body)
     props.onSave?.()
@@ -67,6 +98,26 @@ async function submit() {
       </Field>
       <Field label="定价" as="div">
         <PricingEditor v-model="form.pricing" />
+      </Field>
+      <Field v-for="field in tokenFields" :key="field.key" :label="field.label">
+        <Input v-model="form[field.key]" inputmode="numeric" placeholder="未知" />
+      </Field>
+      <Field label="输入模态" as="div">
+        <div class="flex flex-wrap gap-x-4 gap-y-2">
+          <label
+            v-for="option in inputModalityOptions"
+            :key="option.value"
+            class="inline-flex items-center gap-2 text-sm cursor-pointer"
+          >
+            <input
+              v-model="form.inputModalities"
+              type="checkbox"
+              :value="option.value"
+              class="cursor-pointer"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        </div>
       </Field>
       <Field label="状态" as="div">
         <label class="inline-flex items-center gap-2 text-sm cursor-pointer">

@@ -9,11 +9,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-func TestHandleMatchPricingRejectsEmptyTarget(t *testing.T) {
+func TestHandleMatchModelMetadataRejectsEmptyTarget(t *testing.T) {
 	s := &Server{}
-	input := &contract.MatchPricingRequest{}
+	input := &contract.MatchModelMetadataRequest{}
 
-	_, err := s.handleMatchPricing(context.Background(), input)
+	_, err := s.handleMatchModelMetadata(context.Background(), input)
 	if err == nil {
 		t.Fatal("expected error")
 	}

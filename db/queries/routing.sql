@@ -1,8 +1,8 @@
 -- name: GetEndpointByPath :one
 SELECT * FROM endpoint WHERE path = $1 LIMIT 1;
 
--- name: ListAvailableModelNames :many
-SELECT DISTINCT m.name
+-- name: ListAvailableModels :many
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (

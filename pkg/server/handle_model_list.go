@@ -8,7 +8,8 @@ import (
 )
 
 // handleModelList handles requests to modelList-type endpoints.
-// It returns a list of model names that have at least one available upstream.
+// It returns the models that have at least one available upstream, with their
+// known metadata.
 // auth is the API-key check the caller already ran.
 func (h *gatewayHandler) handleModelList(w http.ResponseWriter, r *http.Request, auth clientAuth) {
 	// 1. Only GET/HEAD allowed.
@@ -27,20 +28,32 @@ func (h *gatewayHandler) handleModelList(w http.ResponseWriter, r *http.Request,
 	}
 
 	// 4. Query available models.
-	names, err := h.queries.ListAvailableModelNames(r.Context())
+	rows, err := h.queries.ListAvailableModels(r.Context())
 	if err != nil {
 		writeGatewayError(w, http.StatusInternalServerError, "failed to query models", errorx.InternalError.Error())
 		return
 	}
 
 	// 5. Build response.
+	// The metadata keys follow the catalog's naming; an unknown one is omitted.
 	type modelEntry struct {
-		ID     string `json:"id"`
-		Object string `json:"object"`
+		ID              string   `json:"id"`
+		Object          string   `json:"object"`
+		ContextTokens   *int32   `json:"context_tokens,omitempty"`
+		MaxInputTokens  *int32   `json:"max_input_tokens,omitempty"`
+		MaxOutputTokens *int32   `json:"max_output_tokens,omitempty"`
+		InputModalities []string `json:"input_modalities,omitempty"`
 	}
-	data := make([]modelEntry, len(names))
-	for i, n := range names {
-		data[i] = modelEntry{ID: n, Object: "model"}
+	data := make([]modelEntry, len(rows))
+	for i, row := range rows {
+		data[i] = modelEntry{
+			ID:              row.Name,
+			Object:          "model",
+			ContextTokens:   pgInt4ToPtr(row.ContextTokens),
+			MaxInputTokens:  pgInt4ToPtr(row.MaxInputTokens),
+			MaxOutputTokens: pgInt4ToPtr(row.MaxOutputTokens),
+			InputModalities: row.InputModalities,
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")

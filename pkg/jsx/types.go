@@ -14,12 +14,23 @@ type EndpointSummary struct {
 	EndpointType        int32  `json:"endpointType"`
 }
 
+// ModelMetadata is the routed model's configured limits and modalities; null
+// is unknown.
+type ModelMetadata struct {
+	ContextTokens   *int32   `json:"contextTokens"`
+	MaxInputTokens  *int32   `json:"maxInputTokens"`
+	MaxOutputTokens *int32   `json:"maxOutputTokens"`
+	InputModalities []string `json:"inputModalities"`
+}
+
 // ModelSummary is the JS-visible projection of the routed model (ctx.routedModel).
-// Only the layer-specific annotation map and the canonical name are exposed;
-// the merged convenience map lives at ctx.annotations.
+// Only the layer-specific annotation map, the canonical name and the metadata
+// are exposed; pricing stays out, and the merged convenience map lives at
+// ctx.annotations.
 type ModelSummary struct {
 	Name        string            `json:"name"`
 	Annotations map[string]string `json:"annotations"`
+	ModelMetadata
 }
 
 // RequestShape is the JS-visible shape of the incoming client request

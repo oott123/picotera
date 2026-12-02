@@ -18,7 +18,7 @@ import (
 	"picotera/pkg/kv"
 	"picotera/pkg/llmbridge"
 	"picotera/pkg/logx"
-	"picotera/pkg/pricing"
+	"picotera/pkg/modelmeta"
 	"picotera/pkg/server/static"
 	"syscall"
 	"time"
@@ -50,7 +50,7 @@ type Server struct {
 	projectExtractor          *projectExtractor
 	llmBridge                 llmbridge.Bridge
 	liveRequests              *liveRequestRegistry
-	pricing                   *pricing.Source
+	modelMeta                 *modelmeta.Source
 	externalRequestIDHeaders  []string
 	externalResponseIDHeaders []string
 	httpServer                *http.Server
@@ -248,13 +248,13 @@ func NewServer(ctx context.Context) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid gateway_external_response_id_headers: %w", err)
 	}
-	pricingURLs := pricing.DefaultURLs
-	if config.PricingURL != "" {
-		pricingURLs = []string{config.PricingURL}
+	modelMetaURLs := modelmeta.DefaultURLs
+	if config.ModelMetadataURL != "" {
+		modelMetaURLs = []string{config.ModelMetadataURL}
 	}
-	pricingSource, err := pricing.NewSource(pricingURLs)
+	modelMetaSource, err := modelmeta.NewSource(modelMetaURLs)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load pricing catalog: %w", err)
+		return nil, fmt.Errorf("failed to load model metadata catalog: %w", err)
 	}
 	server := &Server{
 		config:                    config,
@@ -273,7 +273,7 @@ func NewServer(ctx context.Context) (*Server, error) {
 		projectExtractor:          newProjectExtractor(queries),
 		llmBridge:                 llmBridge,
 		liveRequests:              newLiveRequestRegistry(),
-		pricing:                   pricingSource,
+		modelMeta:                 modelMetaSource,
 		externalRequestIDHeaders:  reqHeaders,
 		externalResponseIDHeaders: respHeaders,
 		oidc:                      oidcAuth,
@@ -281,7 +281,7 @@ func NewServer(ctx context.Context) (*Server, error) {
 	server.registerOperations()
 	server.registerEndpoints()
 	logx.WithContext(ctx).Info("registered operations")
-	go server.refreshPricingAtStartup(ctx)
+	go server.refreshModelMetadataAtStartup(ctx)
 
 	return server, nil
 }
@@ -363,7 +363,7 @@ func (s *Server) register(mgmt, admin *huma.Group) {
 	huma.Register(mgmt, contract.OperationGetConfig, s.handleGetConfig)
 	// Exchange rates are read by the user-facing currency context (display
 	// currency conversion across overview / requests / traces), so the list is
-	// open to every authenticated user. Writes and pricing matching stay admin.
+	// open to every authenticated user. Writes and model metadata matching stay admin.
 	huma.Register(mgmt, contract.OperationListExchangeRates, s.handleListExchangeRates)
 
 	// --- Admin group: is_admin only ---
@@ -402,8 +402,8 @@ func (s *Server) register(mgmt, admin *huma.Group) {
 	huma.Register(admin, contract.OperationGetExchangeRate, s.handleGetExchangeRate)
 	huma.Register(admin, contract.OperationPutExchangeRate, s.handlePutExchangeRate)
 	huma.Register(admin, contract.OperationDeleteExchangeRate, s.handleDeleteExchangeRate)
-	huma.Register(admin, contract.OperationMatchPricing, s.handleMatchPricing)
-	huma.Register(admin, contract.OperationRefreshPricing, s.handleRefreshPricing)
+	huma.Register(admin, contract.OperationMatchModelMetadata, s.handleMatchModelMetadata)
+	huma.Register(admin, contract.OperationRefreshModelMetadata, s.handleRefreshModelMetadata)
 	huma.Register(admin, contract.OperationListUsers, s.handleListUsers)
 	huma.Register(admin, contract.OperationGetUser, s.handleGetUser)
 	huma.Register(admin, contract.OperationCreateUser, s.handleCreateUser)

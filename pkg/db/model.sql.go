@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const deleteModel = `-- name: DeleteModel :exec
@@ -19,7 +21,7 @@ func (q *Queries) DeleteModel(ctx context.Context, name string) error {
 }
 
 const getModelByName = `-- name: GetModelByName :one
-SELECT name, disabled, pricing, annotations FROM model WHERE name = $1 LIMIT 1
+SELECT name, disabled, pricing, annotations, context_tokens, max_input_tokens, max_output_tokens, input_modalities FROM model WHERE name = $1 LIMIT 1
 `
 
 func (q *Queries) GetModelByName(ctx context.Context, name string) (Model, error) {
@@ -30,12 +32,16 @@ func (q *Queries) GetModelByName(ctx context.Context, name string) (Model, error
 		&i.Disabled,
 		&i.Pricing,
 		&i.Annotations,
+		&i.ContextTokens,
+		&i.MaxInputTokens,
+		&i.MaxOutputTokens,
+		&i.InputModalities,
 	)
 	return i, err
 }
 
 const getModels = `-- name: GetModels :many
-SELECT name, disabled, pricing, annotations FROM model
+SELECT name, disabled, pricing, annotations, context_tokens, max_input_tokens, max_output_tokens, input_modalities FROM model
 `
 
 func (q *Queries) GetModels(ctx context.Context) ([]Model, error) {
@@ -52,6 +58,10 @@ func (q *Queries) GetModels(ctx context.Context) ([]Model, error) {
 			&i.Disabled,
 			&i.Pricing,
 			&i.Annotations,
+			&i.ContextTokens,
+			&i.MaxInputTokens,
+			&i.MaxOutputTokens,
+			&i.InputModalities,
 		); err != nil {
 			return nil, err
 		}
@@ -64,14 +74,18 @@ func (q *Queries) GetModels(ctx context.Context) ([]Model, error) {
 }
 
 const upsertModel = `-- name: UpsertModel :one
-INSERT INTO model (name, disabled, pricing, annotations) VALUES ($1, $2, $3, $4) ON CONFLICT (name) DO UPDATE SET disabled = $2, pricing = $3, annotations = $4 RETURNING name, disabled, pricing, annotations
+INSERT INTO model (name, disabled, pricing, annotations, context_tokens, max_input_tokens, max_output_tokens, input_modalities) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (name) DO UPDATE SET disabled = $2, pricing = $3, annotations = $4, context_tokens = $5, max_input_tokens = $6, max_output_tokens = $7, input_modalities = $8 RETURNING name, disabled, pricing, annotations, context_tokens, max_input_tokens, max_output_tokens, input_modalities
 `
 
 type UpsertModelParams struct {
-	Name        string `json:"name"`
-	Disabled    bool   `json:"disabled"`
-	Pricing     []byte `json:"pricing"`
-	Annotations []byte `json:"annotations"`
+	Name            string      `json:"name"`
+	Disabled        bool        `json:"disabled"`
+	Pricing         []byte      `json:"pricing"`
+	Annotations     []byte      `json:"annotations"`
+	ContextTokens   pgtype.Int4 `json:"contextTokens"`
+	MaxInputTokens  pgtype.Int4 `json:"maxInputTokens"`
+	MaxOutputTokens pgtype.Int4 `json:"maxOutputTokens"`
+	InputModalities []string    `json:"inputModalities"`
 }
 
 func (q *Queries) UpsertModel(ctx context.Context, arg UpsertModelParams) (Model, error) {
@@ -80,6 +94,10 @@ func (q *Queries) UpsertModel(ctx context.Context, arg UpsertModelParams) (Model
 		arg.Disabled,
 		arg.Pricing,
 		arg.Annotations,
+		arg.ContextTokens,
+		arg.MaxInputTokens,
+		arg.MaxOutputTokens,
+		arg.InputModalities,
 	)
 	var i Model
 	err := row.Scan(
@@ -87,6 +105,10 @@ func (q *Queries) UpsertModel(ctx context.Context, arg UpsertModelParams) (Model
 		&i.Disabled,
 		&i.Pricing,
 		&i.Annotations,
+		&i.ContextTokens,
+		&i.MaxInputTokens,
+		&i.MaxOutputTokens,
+		&i.InputModalities,
 	)
 	return i, err
 }

@@ -487,8 +487,8 @@ func (q *Queries) InsertRequest(ctx context.Context, arg InsertRequestParams) (p
 	return created_at, err
 }
 
-const listAvailableModelNames = `-- name: ListAvailableModelNames :many
-SELECT DISTINCT m.name
+const listAvailableModels = `-- name: ListAvailableModels :many
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (
@@ -512,19 +512,33 @@ WHERE m.disabled = FALSE
 ORDER BY m.name
 `
 
-func (q *Queries) ListAvailableModelNames(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, listAvailableModelNames)
+type ListAvailableModelsRow struct {
+	Name            string      `json:"name"`
+	ContextTokens   pgtype.Int4 `json:"contextTokens"`
+	MaxInputTokens  pgtype.Int4 `json:"maxInputTokens"`
+	MaxOutputTokens pgtype.Int4 `json:"maxOutputTokens"`
+	InputModalities []string    `json:"inputModalities"`
+}
+
+func (q *Queries) ListAvailableModels(ctx context.Context) ([]ListAvailableModelsRow, error) {
+	rows, err := q.db.Query(ctx, listAvailableModels)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []ListAvailableModelsRow
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var i ListAvailableModelsRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.ContextTokens,
+			&i.MaxInputTokens,
+			&i.MaxOutputTokens,
+			&i.InputModalities,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, name)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

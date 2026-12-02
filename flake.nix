@@ -116,7 +116,7 @@
               inherit (finalAttrs) pname version src;
               postPatch = webPostPatch;
               fetcherVersion = 4;
-              hash = "sha256-eK2XkgxyjGb3sJ5govww1rgxNBtZXyji8lcun0dLYLM=";
+              hash = "sha256-mWPDI37rigEqyIIRPrWidGdgERt8Pt+xsX/6BnNWR7Q=";
             };
 
             postPatch = webPostPatch;

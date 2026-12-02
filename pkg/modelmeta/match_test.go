@@ -1,6 +1,9 @@
-package pricing
+package modelmeta
 
 import (
+	"math"
+	"slices"
+	"strconv"
 	"testing"
 
 	"picotera/pkg/contract"
@@ -166,25 +169,30 @@ func TestGPT56LunaCacheWrite1HMatchesCacheWrite(t *testing.T) {
 		if candidate.ModelName != "gpt-5.6-luna" {
 			continue
 		}
-		if candidate.Pricing.Currency != "USD" {
-			t.Fatalf("currency = %q, want USD", candidate.Pricing.Currency)
+		if candidate.Pricing == nil {
+			t.Fatal("expected gpt-5.6-luna to carry pricing")
+		}
+		pricing := *candidate.Pricing
+		if pricing.Currency != "USD" {
+			t.Fatalf("currency = %q, want USD", pricing.Currency)
 		}
 		want := []contract.PricingTier{
 			{MinInputTokens: 0, Input: 0.2, Output: 1.2, CacheRead: 0.02, CacheWrite: 0.25, CacheWrite1H: 0.25, ImplicitCacheRead: 0.02},
 			{MinInputTokens: 272000, Input: 0.4, Output: 1.8, CacheRead: 0.04, CacheWrite: 0.5, CacheWrite1H: 0.5, ImplicitCacheRead: 0.04},
 		}
-		if len(candidate.Pricing.Tiers) != len(want) {
-			t.Fatalf("tiers = %+v, want %+v", candidate.Pricing.Tiers, want)
+		if len(pricing.Tiers) != len(want) {
+			t.Fatalf("tiers = %+v, want %+v", pricing.Tiers, want)
 		}
 		for i := range want {
-			if candidate.Pricing.Tiers[i] != want[i] {
-				t.Fatalf("tier %d = %+v, want %+v", i, candidate.Pricing.Tiers[i], want[i])
+			if pricing.Tiers[i] != want[i] {
+				t.Fatalf("tier %d = %+v, want %+v", i, pricing.Tiers[i], want[i])
 			}
 		}
 		return
 	}
 	t.Fatal("expected gpt-5.6-luna candidate")
 }
+
 func TestRejectUnsupportedTierBasis(t *testing.T) {
 	_, ok := convertModelPricing(model{
 		ID:       "m",
@@ -201,6 +209,91 @@ func TestRejectUnsupportedTierBasis(t *testing.T) {
 	if ok {
 		t.Fatal("expected unsupported tier basis to be rejected")
 	}
+}
+
+func TestConvertModelMetadata(t *testing.T) {
+	cases := []struct {
+		name    string
+		limits  limits
+		modal   []string
+		want    contract.ModelMetadata
+		wantErr string
+	}{
+		{name: "limits missing", want: contract.ModelMetadata{}},
+		{
+			name:   "all set",
+			limits: limits{ContextTokens: ptrInt64(200000), MaxInputTokens: ptrInt64(180000), MaxOutputTokens: ptrInt64(64000)},
+			modal:  []string{"text", "image"},
+			want: contract.ModelMetadata{
+				ContextTokens:   ptrInt32(200000),
+				MaxInputTokens:  ptrInt32(180000),
+				MaxOutputTokens: ptrInt32(64000),
+				InputModalities: []string{"text", "image"},
+			},
+		},
+		{name: "zero limit", limits: limits{MaxOutputTokens: ptrInt64(0)}, wantErr: "limits.max_output_tokens must be between 1 and 2147483647"},
+		{name: "limit over int32", limits: limits{ContextTokens: ptrInt64(math.MaxInt32 + 1)}, wantErr: "limits.context_tokens must be between 1 and 2147483647"},
+		{name: "modalities null", modal: nil, want: contract.ModelMetadata{}},
+		{name: "modalities empty", modal: []string{}, wantErr: "inputModalities must not be empty"},
+		{name: "unknown modality", modal: []string{"text", "smell"}, wantErr: `inputModalities[1] "smell" is not a supported modality`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := convertModelMetadata(model{ID: "m", Limits: c.limits, InputModalities: c.modal})
+			if c.wantErr != "" {
+				if err == nil || err.Error() != c.wantErr {
+					t.Fatalf("err = %v, want %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Pricing != nil {
+				t.Fatalf("pricing = %+v, want nil", got.Pricing)
+			}
+			assertInt32PtrEqual(t, "contextTokens", got.ContextTokens, c.want.ContextTokens)
+			assertInt32PtrEqual(t, "maxInputTokens", got.MaxInputTokens, c.want.MaxInputTokens)
+			assertInt32PtrEqual(t, "maxOutputTokens", got.MaxOutputTokens, c.want.MaxOutputTokens)
+			if (got.InputModalities == nil) != (c.want.InputModalities == nil) || !slices.Equal(got.InputModalities, c.want.InputModalities) {
+				t.Fatalf("inputModalities = %#v, want %#v", got.InputModalities, c.want.InputModalities)
+			}
+		})
+	}
+}
+
+func TestUnconvertiblePricingIsStillCandidate(t *testing.T) {
+	raw := `{"schema_version":"1.1","providers":[{"id":"test","name":"Test","models":[{"id":"no-price","name":"No Price","aliases":[],"currency":"USD","unit":"per_image","prices":{},"limits":{"context_tokens":4096}}]}]}`
+	cat, err := parseCatalog([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := cat.match("no-price", 1)
+	if len(got) != 1 || got[0].ModelID != "no-price" {
+		t.Fatalf("candidates = %+v, want no-price", got)
+	}
+	if got[0].Pricing != nil {
+		t.Fatalf("pricing = %+v, want nil", got[0].Pricing)
+	}
+	assertInt32PtrEqual(t, "contextTokens", got[0].ContextTokens, ptrInt32(4096))
+}
+
+func ptrInt32(v int32) *int32 {
+	return &v
+}
+
+func assertInt32PtrEqual(t *testing.T, field string, got, want *int32) {
+	t.Helper()
+	if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+		t.Fatalf("%s = %v, want %v", field, fmtInt32Ptr(got), fmtInt32Ptr(want))
+	}
+}
+
+func fmtInt32Ptr(v *int32) string {
+	if v == nil {
+		return "nil"
+	}
+	return strconv.Itoa(int(*v))
 }
 
 func ptrInt64(v int64) *int64 {
@@ -222,7 +315,7 @@ func assertPricingEqual(t *testing.T, got, want contract.Pricing) {
 	}
 }
 
-func matchEmbedded(t *testing.T, target string, limit int) []contract.PricingMatchCandidate {
+func matchEmbedded(t *testing.T, target string, limit int) []contract.ModelMetadataMatchCandidate {
 	t.Helper()
 	cat, err := embeddedCatalog()
 	if err != nil {

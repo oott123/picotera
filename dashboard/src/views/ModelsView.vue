@@ -21,10 +21,11 @@ import {
 import { queryKeys } from '@/api/queryKeys'
 import ModelForm from '@/components/ModelForm.vue'
 import ModelCostRecalcPanel from '@/components/ModelCostRecalcPanel.vue'
-import ModelPricingMatchPanel from '@/components/ModelPricingMatchPanel.vue'
+import ModelMetadataMatchPanel from '@/components/ModelMetadataMatchPanel.vue'
 import PricingExportPanel from '@/components/PricingExportPanel.vue'
 import ModelUpstreamsPanel, { type Upstream } from '@/components/ModelUpstreamsPanel.vue'
 import { useSidePanel } from '@/composables/useSidePanel'
+import { formatInputModality, formatTokenCount } from '@/utils/modelMetadata'
 import ExtensionButtons from '@/extensions/ExtensionButtons.vue'
 import {
   Button,
@@ -159,8 +160,30 @@ function openUpstreams(m: ModelView) {
   )
 }
 
-function openPricingMatch(m: ModelView) {
-  panel.open(ModelPricingMatchPanel, { model: m }, { key: `model-pricing-match:${m.name}` })
+function openMetadataMatch(m: ModelView) {
+  panel.open(ModelMetadataMatchPanel, { model: m }, { key: `model-metadata-match:${m.name}` })
+}
+
+function hasContextOrModalities(m: ModelView) {
+  return m.contextTokens != null || !!m.inputModalities?.length
+}
+
+// The match button takes the price cell when there is no price, plus the
+// context and modality cells when both of those are unknown.
+function metadataMatchSpan(m: ModelView) {
+  return (m.pricing?.tiers?.length ? 0 : 1) + (hasContextOrModalities(m) ? 0 : 2)
+}
+
+function formatFullTokens(n: number | undefined) {
+  return n == null ? '未知' : n.toLocaleString()
+}
+
+function tokenLimitsTitle(m: ModelView) {
+  return [
+    `上下文长度：${formatFullTokens(m.contextTokens)}`,
+    `最大输入 tokens：${formatFullTokens(m.maxInputTokens)}`,
+    `最大输出 tokens：${formatFullTokens(m.maxOutputTokens)}`,
+  ].join('\n')
 }
 
 function openPricingExport(m: ModelView) {
@@ -209,6 +232,8 @@ function confirmDelete(_event: Event, m: ModelView) {
             <tr>
               <Th>名称</Th>
               <Th>价格</Th>
+              <Th>上下文</Th>
+              <Th>输入模态</Th>
               <Th>上游</Th>
               <Th actions />
             </tr>
@@ -224,34 +249,56 @@ function confirmDelete(_event: Event, m: ModelView) {
                 <span class="font-mono font-medium">{{ m.name }}</span>
                 <span v-if="m.disabled" class="text-ink-faint ml-1.5">（已禁用）</span>
               </Td>
-              <Td>
-                <template v-if="!m.pricing || !m.pricing.tiers || m.pricing.tiers.length === 0">
-                  <div class="inline-flex items-center gap-2">
-                    <Button type="button" variant="ghost" size="sm" @click="openPricingMatch(m)">
-                      <Icon name="cloud-dollar" :size="13" />
-                      <span>匹配价格</span>
-                    </Button>
-                  </div>
-                </template>
-                <template v-else>
-                  <span class="inline-flex items-baseline gap-1.5 text-xs">
-                    <MoneyDisplay
-                      :amount="m.pricing.tiers[0]?.input ?? null"
-                      :currency="m.pricing.currency"
-                      :max-digits="2"
-                    />
-                    <span class="text-ink-faint">/</span>
-                    <MoneyDisplay
-                      :amount="m.pricing.tiers[0]?.output ?? null"
-                      :currency="m.pricing.currency"
-                      :max-digits="2"
-                    />
-                    <Tag v-if="m.pricing.tiers.length > 1" variant="accent"
-                      >+{{ m.pricing.tiers.length - 1 }}</Tag
-                    >
-                  </span>
-                </template>
+              <Td v-if="m.pricing?.tiers?.length">
+                <span class="inline-flex items-baseline gap-1.5 text-xs">
+                  <MoneyDisplay
+                    :amount="m.pricing.tiers[0]?.input ?? null"
+                    :currency="m.pricing.currency"
+                    :max-digits="2"
+                  />
+                  <span class="text-ink-faint">/</span>
+                  <MoneyDisplay
+                    :amount="m.pricing.tiers[0]?.output ?? null"
+                    :currency="m.pricing.currency"
+                    :max-digits="2"
+                  />
+                  <Tag v-if="m.pricing.tiers.length > 1" variant="accent"
+                    >+{{ m.pricing.tiers.length - 1 }}</Tag
+                  >
+                </span>
               </Td>
+              <Td v-if="metadataMatchSpan(m) > 0" :colspan="metadataMatchSpan(m)">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  title="匹配元数据"
+                  aria-label="匹配元数据"
+                  @click="openMetadataMatch(m)"
+                >
+                  <Icon name="tag-question" :size="13" />
+                  <span>匹配元数据</span>
+                </Button>
+              </Td>
+              <template v-if="hasContextOrModalities(m)">
+                <Td>
+                  <span
+                    v-if="m.contextTokens != null"
+                    class="tabular-nums text-xs"
+                    :title="tokenLimitsTitle(m)"
+                    >{{ formatTokenCount(m.contextTokens) }}</span
+                  >
+                  <span v-else class="text-ink-faint" :title="tokenLimitsTitle(m)">—</span>
+                </Td>
+                <Td>
+                  <TagList v-if="m.inputModalities?.length">
+                    <Tag v-for="modality in m.inputModalities" :key="modality">{{
+                      formatInputModality(modality)
+                    }}</Tag>
+                  </TagList>
+                  <span v-else class="text-ink-faint">—</span>
+                </Td>
+              </template>
               <Td>
                 <span
                   v-if="(upstreamIndex[m.name]?.length ?? 0) > 0"
@@ -278,15 +325,15 @@ function confirmDelete(_event: Event, m: ModelView) {
                     aria-label="查看上游"
                     @click="openUpstreams(m)"
                   >
-                    <Icon name="cloud-upload" :size="13" />
+                    <Icon name="cloud-fog" :size="13" />
                   </IconButton>
                   <IconButton
-                    :active="panel.isActive(`model-pricing-match:${m.name}`)"
-                    title="匹配价格"
-                    aria-label="匹配价格"
-                    @click="openPricingMatch(m)"
+                    :active="panel.isActive(`model-metadata-match:${m.name}`)"
+                    title="匹配元数据"
+                    aria-label="匹配元数据"
+                    @click="openMetadataMatch(m)"
                   >
-                    <Icon name="cloud-dollar" :size="13" />
+                    <Icon name="tag-question" :size="13" />
                   </IconButton>
                   <IconButton
                     v-if="m.pricing?.tiers?.length"

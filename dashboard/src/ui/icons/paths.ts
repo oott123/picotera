@@ -56,6 +56,7 @@ import {
   IconShieldCheck,
   IconTool,
   IconCornerDownRight,
+  IconTagQuestion,
 } from '@tabler/icons-vue'
 
 export type IconName =
@@ -116,6 +117,7 @@ export type IconName =
   | 'tool'
   | 'corner-down-right'
   | 'calendar'
+  | 'tag-question'
 
 export const iconComponents: Record<IconName, Component> = {
   plus: IconPlus,
@@ -175,4 +177,5 @@ export const iconComponents: Record<IconName, Component> = {
   tool: IconTool,
   'corner-down-right': IconCornerDownRight,
   calendar: IconCalendar,
+  'tag-question': IconTagQuestion,
 }

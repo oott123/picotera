@@ -5,32 +5,40 @@ import (
 	"errors"
 
 	"picotera/pkg/annotations"
+	"picotera/pkg/jsx"
 	"picotera/pkg/logx"
 
 	"github.com/jackc/pgx/v5"
 )
 
-// fetchModelAnnotations reads the model row and decodes its annotations
-// column. Missing rows yield an empty map (the rewriteModel hook still gets
-// to run for unconfigured models). Decode errors are logged and yield an
-// empty map; the hook should not crash on a malformed annotation blob.
-func (s *Server) fetchModelAnnotations(ctx context.Context, modelName string) map[string]string {
+// fetchModel reads the model row once for its annotations and metadata.
+// Missing rows yield an empty map and all-null metadata (the rewriteModel hook
+// still gets to run for unconfigured models). Annotation decode errors are
+// logged and yield an empty map without touching the metadata; the hook should
+// not crash on a malformed annotation blob.
+func (s *Server) fetchModel(ctx context.Context, modelName string) (map[string]string, jsx.ModelMetadata) {
 	if modelName == "" {
-		return map[string]string{}
+		return map[string]string{}, jsx.ModelMetadata{}
 	}
 	row, err := s.queries.GetModelByName(ctx, modelName)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			logx.WithContext(ctx).WithError(err).WithField("model", modelName).Warn("model annotations lookup failed")
 		}
-		return map[string]string{}
+		return map[string]string{}, jsx.ModelMetadata{}
+	}
+	meta := jsx.ModelMetadata{
+		ContextTokens:   pgInt4ToPtr(row.ContextTokens),
+		MaxInputTokens:  pgInt4ToPtr(row.MaxInputTokens),
+		MaxOutputTokens: pgInt4ToPtr(row.MaxOutputTokens),
+		InputModalities: row.InputModalities,
 	}
 	out, err := annotations.Decode(row.Annotations)
 	if err != nil {
 		logx.WithContext(ctx).WithError(err).WithField("model", modelName).Warn("model annotations decode failed")
-		return map[string]string{}
+		return map[string]string{}, meta
 	}
-	return out
+	return out, meta
 }
 
 // candidateAnnotationsBuilder pins the request-scoped layers (model, user, and

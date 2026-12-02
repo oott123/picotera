@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import type { ModelView, PricingMatchCandidate, PricingTier } from '@/api'
-import { invalidateModels, matchPricing, refreshPricing, upsertModel } from '@/api/client'
+import type { InputModality, ModelMetadataMatchCandidate, ModelView, PricingTier } from '@/api'
+import {
+  invalidateModels,
+  matchModelMetadata,
+  refreshModelMetadata,
+  upsertModel,
+} from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { useCurrencyContext } from '@/composables/useCurrencyContext'
+import { formatInputModality } from '@/utils/modelMetadata'
 import { Button, DataTable, MoneyDisplay, SidePanel, StateText, Td, Th, Tr, Icon } from '@/ui'
 
 const props = defineProps<{
@@ -18,15 +24,15 @@ const queryClient = useQueryClient()
 const error = ref('')
 const selectedIndex = ref(0)
 const candidatesQuery = useQuery({
-  queryKey: queryKeys.pricingMatches.model(props.model.name),
-  queryFn: () => matchPricing(props.model.name),
+  queryKey: queryKeys.modelMetadataMatches.model(props.model.name),
+  queryFn: () => matchModelMetadata(props.model.name),
 })
-const refreshMutation = useMutation({ mutationFn: refreshPricing })
+const refreshMutation = useMutation({ mutationFn: refreshModelMetadata })
 const saveMutation = useMutation({
   mutationFn: upsertModel,
   onSuccess: () => invalidateModels(queryClient),
 })
-const candidates = computed<PricingMatchCandidate[]>(() => candidatesQuery.data.value ?? [])
+const candidates = computed<ModelMetadataMatchCandidate[]>(() => candidatesQuery.data.value ?? [])
 const loading = computed(() => candidatesQuery.isLoading.value || candidatesQuery.isFetching.value)
 const refreshing = computed(() => refreshMutation.isPending.value)
 const saving = computed(() => saveMutation.isPending.value)
@@ -37,9 +43,13 @@ const currentPricing = computed(() => {
   return pricing?.tiers?.length ? pricing : null
 })
 const hasCurrentPricing = computed(() => currentPricing.value !== null)
+const targetPricing = computed(() => {
+  const pricing = selected.value?.pricing
+  return pricing?.tiers?.length ? pricing : null
+})
 const comparisonTiers = computed(() => {
   const currentTiers = currentPricing.value?.tiers ?? []
-  const targetTiers = selected.value?.pricing.tiers ?? []
+  const targetTiers = targetPricing.value?.tiers ?? []
   const minInputTokens = Array.from(
     new Set([
       ...currentTiers.map((tier) => tier.minInputTokens),
@@ -63,7 +73,7 @@ const priceFields: { key: keyof PricingTier; label: string }[] = [
 const currency = useCurrencyContext()
 
 function hasEqualPrices(keyA: keyof PricingTier, keyB: keyof PricingTier) {
-  const pricingList = [currentPricing.value, selected.value?.pricing].filter(
+  const pricingList = [currentPricing.value, targetPricing.value].filter(
     (pricing): pricing is NonNullable<typeof pricing> => pricing != null,
   )
   return pricingList.every((pricing) =>
@@ -86,15 +96,13 @@ function comparePrice(
   target: PricingTier | null,
   key: keyof PricingTier,
 ): PriceComparison {
-  if (!current || !target || !currentPricing.value || !selected.value?.pricing) return 'none'
+  const currentCurrency = currentPricing.value?.currency
+  const targetCurrency = targetPricing.value?.currency
+  if (!current || !target || !currentCurrency || !targetCurrency) return 'none'
   const currentValue = current[key]
   const targetValue = target[key]
-  const converted = currency.convertTo(
-    currentValue,
-    currentPricing.value.currency,
-    selected.value.pricing.currency,
-  )
-  if (currentPricing.value.currency !== selected.value.pricing.currency && !converted.converted) {
+  const converted = currency.convertTo(currentValue, currentCurrency, targetCurrency)
+  if (currentCurrency !== targetCurrency && !converted.converted) {
     return 'none'
   }
   if (targetValue > converted.amount) return 'higher'
@@ -108,6 +116,57 @@ function formatTierThreshold(tier: { current: PricingTier | null; target: Pricin
   if (current != null && current === target) return `≥ ${current.toLocaleString()} 输入 tokens`
   return `当前 ≥ ${current?.toLocaleString() ?? '—'} · 目标 ≥ ${target?.toLocaleString() ?? '—'} 输入 tokens`
 }
+
+type MetadataRow = {
+  label: string
+  current: string
+  target: string
+}
+
+function formatTokens(n: number | undefined) {
+  return n == null ? '—' : n.toLocaleString()
+}
+
+function formatModalities(list: InputModality[] | null | undefined) {
+  return list?.length ? list.map(formatInputModality).join('、') : '—'
+}
+
+const hasCurrentMetadata = computed(() => {
+  const m = props.model
+  return (
+    m.contextTokens != null ||
+    m.maxInputTokens != null ||
+    m.maxOutputTokens != null ||
+    !!m.inputModalities?.length
+  )
+})
+
+const metadataRows = computed<MetadataRow[]>(() => {
+  const current = props.model
+  const target = selected.value
+  return [
+    {
+      label: '上下文长度',
+      current: formatTokens(current.contextTokens),
+      target: formatTokens(target?.contextTokens),
+    },
+    {
+      label: '最大输入 tokens',
+      current: formatTokens(current.maxInputTokens),
+      target: formatTokens(target?.maxInputTokens),
+    },
+    {
+      label: '最大输出 tokens',
+      current: formatTokens(current.maxOutputTokens),
+      target: formatTokens(target?.maxOutputTokens),
+    },
+    {
+      label: '输入模态',
+      current: formatModalities(current.inputModalities),
+      target: formatModalities(target?.inputModalities),
+    },
+  ]
+})
 
 type DiffSegment = {
   text: string
@@ -176,35 +235,42 @@ async function updateOnline() {
     await refreshMutation.mutateAsync()
     // Every cached candidate list was matched against the old catalog; the
     // active one here refetches as part of the invalidation.
-    await queryClient.invalidateQueries({ queryKey: queryKeys.pricingMatches.all })
+    await queryClient.invalidateQueries({ queryKey: queryKeys.modelMetadataMatches.all })
     if (candidatesQuery.error.value) throw candidatesQuery.error.value
     selectedIndex.value = candidates.value.length ? 0 : -1
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : '在线更新价格表失败'
+    error.value = e instanceof Error ? e.message : '在线更新模型元数据失败'
   }
 }
 
 async function save() {
-  if (!selected.value) return
+  const candidate = selected.value
+  if (!candidate) return
   error.value = ''
-  const body = {
+  // A field the candidate lacks stays out of the body, which the full-replace
+  // PUT writes as unknown.
+  const body: ModelView = {
     name: props.model.name,
     disabled: props.model.disabled ?? false,
     annotations: props.model.annotations ?? {},
-    pricing: selected.value.pricing,
   }
+  if (candidate.pricing) body.pricing = candidate.pricing
+  if (candidate.contextTokens != null) body.contextTokens = candidate.contextTokens
+  if (candidate.maxInputTokens != null) body.maxInputTokens = candidate.maxInputTokens
+  if (candidate.maxOutputTokens != null) body.maxOutputTokens = candidate.maxOutputTokens
+  if (candidate.inputModalities) body.inputModalities = candidate.inputModalities
   try {
     await saveMutation.mutateAsync(body)
     props.onSave?.()
     emit('close')
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : '保存价格失败'
+    error.value = e instanceof Error ? e.message : '保存模型元数据失败'
   }
 }
 </script>
 
 <template>
-  <SidePanel :title="model.name" kicker="匹配价格" @close="emit('close')">
+  <SidePanel :title="model.name" kicker="匹配元数据" @close="emit('close')">
     <section class="flex flex-col gap-2">
       <div class="flex items-baseline justify-between">
         <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">候选</span>
@@ -212,7 +278,7 @@ async function save() {
       </div>
 
       <StateText v-if="loading" compact>匹配中…</StateText>
-      <StateText v-else-if="!candidates.length" compact>没有找到可用价格候选</StateText>
+      <StateText v-else-if="!candidates.length" compact>没有找到候选</StateText>
       <DataTable v-else>
         <thead>
           <tr>
@@ -254,14 +320,19 @@ async function save() {
     <section v-if="selected" class="flex flex-col gap-2 mt-4">
       <div class="flex items-baseline justify-between">
         <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">价格对比</span>
-        <span class="text-2xs text-ink-faint">{{ selected.pricing.currency }}</span>
+        <span v-if="targetPricing" class="text-2xs text-ink-faint">{{
+          targetPricing.currency
+        }}</span>
       </div>
-      <DataTable>
+      <StateText v-if="!targetPricing" compact>
+        {{ hasCurrentPricing ? '候选没有价格，保存后将清除当前价格' : '候选没有价格' }}
+      </StateText>
+      <DataTable v-else>
         <thead>
           <tr>
             <Th>价格项目</Th>
             <Th v-if="hasCurrentPricing">当前价格 · {{ currentPricing?.currency }}</Th>
-            <Th>目标价格 · {{ selected.pricing.currency }}</Th>
+            <Th>目标价格 · {{ targetPricing.currency }}</Th>
           </tr>
         </thead>
         <tbody>
@@ -292,13 +363,37 @@ async function save() {
                 >
                   <MoneyDisplay
                     :amount="tier.target?.[field.key] ?? null"
-                    :currency="selected.pricing.currency"
+                    :currency="targetPricing.currency"
                     :max-digits="6"
                   />
                 </span>
               </Td>
             </tr>
           </template>
+        </tbody>
+      </DataTable>
+    </section>
+
+    <section v-if="selected" class="flex flex-col gap-2 mt-4">
+      <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">元数据对比</span>
+      <DataTable>
+        <thead>
+          <tr>
+            <Th>项目</Th>
+            <Th v-if="hasCurrentMetadata">当前</Th>
+            <Th>目标</Th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in metadataRows" :key="row.label">
+            <Td>{{ row.label }}</Td>
+            <Td v-if="hasCurrentMetadata" class="tabular-nums">{{ row.current }}</Td>
+            <Td
+              class="tabular-nums"
+              :class="{ 'font-medium': hasCurrentMetadata && row.target !== row.current }"
+              >{{ row.target }}</Td
+            >
+          </tr>
         </tbody>
       </DataTable>
     </section>
@@ -316,7 +411,7 @@ async function save() {
         <span>在线更新</span>
       </Button>
       <Button :disabled="loading || refreshing || saving || !selected" @click="save">
-        {{ saving ? '保存中…' : '保存价格' }}
+        {{ saving ? '保存中…' : '保存' }}
       </Button>
     </template>
   </SidePanel>

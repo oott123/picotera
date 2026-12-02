@@ -4,6 +4,7 @@ export type ProviderView = components['schemas']['ProviderView']
 export type ProviderModelEntry = components['schemas']['ProviderModelEntry']
 export type CreateProviderRequestBody = components['schemas']['CreateProviderRequestBody']
 export type ModelView = components['schemas']['ModelView']
+export type InputModality = NonNullable<ModelView['inputModalities']>[number]
 export type RecalculateModelCostsRequestBody =
   components['schemas']['RecalculateModelCostsRequestBody']
 export type RecalculateModelCostsResponseBody =
@@ -27,7 +28,7 @@ export type FetchModelsResponseBody = components['schemas']['FetchModelsResponse
 export type ExchangeRateView = components['schemas']['ExchangeRateView']
 export type Pricing = components['schemas']['Pricing']
 export type PricingTier = components['schemas']['PricingTier']
-export type PricingMatchCandidate = components['schemas']['PricingMatchCandidate']
+export type ModelMetadataMatchCandidate = components['schemas']['ModelMetadataMatchCandidate']
 export type OverviewSummaryView = components['schemas']['OverviewSummaryView']
 export type OverviewDistributionView = components['schemas']['OverviewDistributionView']
 export type OverviewDistributionRowView = components['schemas']['OverviewDistributionRowView']

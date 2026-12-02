@@ -1,4 +1,4 @@
-package pricing
+package modelmeta
 
 import (
 	"context"
@@ -16,24 +16,24 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-//go:embed pricing.json
-var pricingFS embed.FS
+//go:embed models.json
+var catalogFS embed.FS
 
-// DefaultURLs is tried in order when no pricing url is configured.
+// DefaultURLs is tried in order when no model metadata url is configured.
 var DefaultURLs = []string{
-	"https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/pricing/pricing.json",
-	"https://cnb.cool/brynhild-inc/picotera/-/git/raw/master/pkg/pricing/pricing.json",
+	"https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json",
+	"https://cnb.cool/brynhild-inc/picotera/-/git/raw/master/pkg/modelmeta/models.json",
 }
 
 const (
 	fetchTimeout  = 30 * time.Second
-	schemaVersion = "1.0"
+	schemaVersion = "1.1"
 )
 
 // maxCatalogSize is a var so tests can lower it.
 var maxCatalogSize int64 = 64 << 20 // 64 MiB
 
-// Source holds the pricing catalog matching runs against. It starts out as the
+// Source holds the model metadata catalog matching runs against. It starts out as the
 // embedded catalog; a successful Refresh replaces it in memory, so a restart
 // falls back to the embedded one.
 type Source struct {
@@ -54,7 +54,7 @@ type RefreshResult struct {
 // build error and is reported as such.
 func NewSource(urls []string) (*Source, error) {
 	if len(urls) == 0 {
-		return nil, errors.New("pricing: no catalog urls")
+		return nil, errors.New("modelmeta: no catalog urls")
 	}
 	cat, err := embeddedCatalog()
 	if err != nil {
@@ -66,13 +66,13 @@ func NewSource(urls []string) (*Source, error) {
 }
 
 func embeddedCatalog() (*catalog, error) {
-	raw, err := pricingFS.ReadFile("pricing.json")
+	raw, err := catalogFS.ReadFile("models.json")
 	if err != nil {
-		return nil, fmt.Errorf("read embedded pricing catalog: %w", err)
+		return nil, fmt.Errorf("read embedded model metadata catalog: %w", err)
 	}
 	cat, err := parseCatalog(raw)
 	if err != nil {
-		return nil, fmt.Errorf("embedded pricing catalog: %w", err)
+		return nil, fmt.Errorf("embedded model metadata catalog: %w", err)
 	}
 	return cat, nil
 }
@@ -82,19 +82,35 @@ func embeddedCatalog() (*catalog, error) {
 func parseCatalog(raw []byte) (*catalog, error) {
 	var cat catalog
 	if err := json.Unmarshal(raw, &cat); err != nil {
-		return nil, fmt.Errorf("parse pricing catalog: %w", err)
+		return nil, fmt.Errorf("parse model metadata catalog: %w", err)
 	}
 	if cat.SchemaVersion != schemaVersion {
-		return nil, fmt.Errorf("unsupported pricing schema_version %q", cat.SchemaVersion)
+		return nil, fmt.Errorf("unsupported model metadata schema_version %q", cat.SchemaVersion)
 	}
 	if len(cat.Providers) == 0 {
-		return nil, errors.New("pricing catalog has no providers")
+		return nil, errors.New("model metadata catalog has no providers")
+	}
+	for _, p := range cat.Providers {
+		for _, m := range p.Models {
+			meta, err := convertModelMetadata(m)
+			if err != nil {
+				return nil, fmt.Errorf("provider %q model %q: %w", p.ID, m.ID, err)
+			}
+			cat.entries = append(cat.entries, entry{
+				providerID:   p.ID,
+				providerName: p.Name,
+				id:           m.ID,
+				name:         m.Name,
+				aliases:      m.Aliases,
+				metadata:     meta,
+			})
+		}
 	}
 	return &cat, nil
 }
 
 // Match returns the best candidates for target in the current catalog.
-func (s *Source) Match(target string, limit int) []contract.PricingMatchCandidate {
+func (s *Source) Match(target string, limit int) []contract.ModelMetadataMatchCandidate {
 	return s.current.Load().match(target, limit)
 }
 

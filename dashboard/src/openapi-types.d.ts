@@ -400,6 +400,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/picotera/model-metadata/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match model metadata candidates for a model against the current catalog */
+        post: operations["matchModelMetadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/picotera/model-metadata/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch the online model metadata catalog and replace the in-memory one */
+        post: operations["refreshModelMetadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/picotera/models": {
         parameters: {
             query?: never;
@@ -565,40 +599,6 @@ export interface paths {
         get: operations["getOverviewSummary"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/picotera/pricing/matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Match pricing candidates for a model against the current pricing catalog */
-        post: operations["matchPricing"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/picotera/pricing/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fetch the online pricing catalog and replace the in-memory one */
-        post: operations["refreshPricing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1405,24 +1405,24 @@ export interface components {
             ttlSeconds?: number;
             value: string;
         };
-        MatchPricingRequestBody: {
+        MatchModelMetadataRequestBody: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/MatchPricingRequestBody.json
+             * @example https://example.com/schemas/MatchModelMetadataRequestBody.json
              */
             readonly $schema?: string;
             /** @example claude-sonnet-4-6 */
             targetModel: string;
         };
-        MatchPricingResponseBody: {
+        MatchModelMetadataResponseBody: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/MatchPricingResponseBody.json
+             * @example https://example.com/schemas/MatchModelMetadataResponseBody.json
              */
             readonly $schema?: string;
-            candidates: components["schemas"]["PricingMatchCandidate"][] | null;
+            candidates: components["schemas"]["ModelMetadataMatchCandidate"][] | null;
         };
         MeView: {
             /**
@@ -1451,6 +1451,29 @@ export interface components {
         ModelLabel: {
             name: string;
         };
+        ModelMetadataMatchCandidate: {
+            /** Format: int32 */
+            contextTokens?: number;
+            inputModalities?: ("text" | "image" | "pdf" | "video" | "audio")[] | null;
+            /** Format: int32 */
+            maxInputTokens?: number;
+            /** Format: int32 */
+            maxOutputTokens?: number;
+            /** @example claude-sonnet-4-6 */
+            modelId: string;
+            /** @example Claude Sonnet 4.6 */
+            modelName: string;
+            pricing?: components["schemas"]["Pricing"];
+            /** @example anthropic */
+            providerId: string;
+            /** @example Anthropic */
+            providerName: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            score: number;
+        };
         ModelView: {
             /**
              * Format: uri
@@ -1461,7 +1484,14 @@ export interface components {
             annotations: {
                 [key: string]: string;
             };
+            /** Format: int32 */
+            contextTokens?: number;
             disabled: boolean;
+            inputModalities?: ("text" | "image" | "pdf" | "video" | "audio")[] | null;
+            /** Format: int32 */
+            maxInputTokens?: number;
+            /** Format: int32 */
+            maxOutputTokens?: number;
             name: string;
             pricing?: components["schemas"]["Pricing"];
         };
@@ -1708,22 +1738,6 @@ export interface components {
             currency: string;
             tiers: components["schemas"]["PricingTier"][] | null;
         };
-        PricingMatchCandidate: {
-            /** @example claude-sonnet-4-6 */
-            modelId: string;
-            /** @example Claude Sonnet 4.6 */
-            modelName: string;
-            pricing: components["schemas"]["Pricing"];
-            /** @example anthropic */
-            providerId: string;
-            /** @example Anthropic */
-            providerName: string;
-            /**
-             * Format: int64
-             * @example 0
-             */
-            score: number;
-        };
         PricingTier: {
             /** Format: double */
             cacheRead: number;
@@ -1856,16 +1870,16 @@ export interface components {
              */
             updated: number;
         };
-        RefreshPricingResponseBody: {
+        RefreshModelMetadataResponseBody: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/RefreshPricingResponseBody.json
+             * @example https://example.com/schemas/RefreshModelMetadataResponseBody.json
              */
             readonly $schema?: string;
             /** @example 2026-10-08T07:54:49.447687Z */
             generatedAt: string;
-            /** @example https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/pricing/pricing.json */
+            /** @example https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json */
             sourceUrl: string;
         };
         RequestLiveView: {
@@ -3065,6 +3079,68 @@ export interface operations {
             };
         };
     };
+    matchModelMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchModelMetadataRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchModelMetadataResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PicoTeraError"];
+                };
+            };
+        };
+    };
+    refreshModelMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshModelMetadataResponseBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PicoTeraError"];
+                };
+            };
+        };
+    };
     listModels: {
         parameters: {
             query?: never;
@@ -3445,68 +3521,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OverviewSummaryView"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PicoTeraError"];
-                };
-            };
-        };
-    };
-    matchPricing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchPricingRequestBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchPricingResponseBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PicoTeraError"];
-                };
-            };
-        };
-    };
-    refreshPricing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefreshPricingResponseBody"];
                 };
             };
             /** @description Error */

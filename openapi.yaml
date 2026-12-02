@@ -565,12 +565,12 @@ components:
       required:
         - value
       type: object
-    MatchPricingRequestBody:
+    MatchModelMetadataRequestBody:
       additionalProperties: false
       properties:
         $schema:
           description: A URL to the JSON Schema for this object.
-          example: https://example.com/schemas/MatchPricingRequestBody.json
+          example: https://example.com/schemas/MatchModelMetadataRequestBody.json
           format: uri
           readOnly: true
           type: string
@@ -580,18 +580,18 @@ components:
       required:
         - targetModel
       type: object
-    MatchPricingResponseBody:
+    MatchModelMetadataResponseBody:
       additionalProperties: false
       properties:
         $schema:
           description: A URL to the JSON Schema for this object.
-          example: https://example.com/schemas/MatchPricingResponseBody.json
+          example: https://example.com/schemas/MatchModelMetadataResponseBody.json
           format: uri
           readOnly: true
           type: string
         candidates:
           items:
-            $ref: "#/components/schemas/PricingMatchCandidate"
+            $ref: "#/components/schemas/ModelMetadataMatchCandidate"
           nullable: true
           type: array
       required:
@@ -645,6 +645,59 @@ components:
       required:
         - name
       type: object
+    ModelMetadataMatchCandidate:
+      additionalProperties: false
+      properties:
+        contextTokens:
+          format: int32
+          minimum: 1
+          type: integer
+        inputModalities:
+          items:
+            enum:
+              - text
+              - image
+              - pdf
+              - video
+              - audio
+            type: string
+          minItems: 1
+          nullable: true
+          type: array
+          uniqueItems: true
+        maxInputTokens:
+          format: int32
+          minimum: 1
+          type: integer
+        maxOutputTokens:
+          format: int32
+          minimum: 1
+          type: integer
+        modelId:
+          example: claude-sonnet-4-6
+          type: string
+        modelName:
+          example: Claude Sonnet 4.6
+          type: string
+        pricing:
+          $ref: "#/components/schemas/Pricing"
+        providerId:
+          example: anthropic
+          type: string
+        providerName:
+          example: Anthropic
+          type: string
+        score:
+          example: 0
+          format: int64
+          type: integer
+      required:
+        - providerId
+        - providerName
+        - modelId
+        - modelName
+        - score
+      type: object
     ModelView:
       additionalProperties: false
       properties:
@@ -658,8 +711,33 @@ components:
           additionalProperties:
             type: string
           type: object
+        contextTokens:
+          format: int32
+          minimum: 1
+          type: integer
         disabled:
           type: boolean
+        inputModalities:
+          items:
+            enum:
+              - text
+              - image
+              - pdf
+              - video
+              - audio
+            type: string
+          minItems: 1
+          nullable: true
+          type: array
+          uniqueItems: true
+        maxInputTokens:
+          format: int32
+          minimum: 1
+          type: integer
+        maxOutputTokens:
+          format: int32
+          minimum: 1
+          type: integer
         name:
           type: string
         pricing:
@@ -1251,35 +1329,6 @@ components:
         - currency
         - tiers
       type: object
-    PricingMatchCandidate:
-      additionalProperties: false
-      properties:
-        modelId:
-          example: claude-sonnet-4-6
-          type: string
-        modelName:
-          example: Claude Sonnet 4.6
-          type: string
-        pricing:
-          $ref: "#/components/schemas/Pricing"
-        providerId:
-          example: anthropic
-          type: string
-        providerName:
-          example: Anthropic
-          type: string
-        score:
-          example: 0
-          format: int64
-          type: integer
-      required:
-        - providerId
-        - providerName
-        - modelId
-        - modelName
-        - score
-        - pricing
-      type: object
     PricingTier:
       additionalProperties: false
       properties:
@@ -1539,12 +1588,12 @@ components:
         - updated
         - tookMs
       type: object
-    RefreshPricingResponseBody:
+    RefreshModelMetadataResponseBody:
       additionalProperties: false
       properties:
         $schema:
           description: A URL to the JSON Schema for this object.
-          example: https://example.com/schemas/RefreshPricingResponseBody.json
+          example: https://example.com/schemas/RefreshModelMetadataResponseBody.json
           format: uri
           readOnly: true
           type: string
@@ -1552,7 +1601,7 @@ components:
           example: "2026-10-08T07:54:49.447687Z"
           type: string
         sourceUrl:
-          example: https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/pricing/pricing.json
+          example: https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json
           type: string
       required:
         - sourceUrl
@@ -3018,6 +3067,46 @@ paths:
       summary: Get current user
       tags:
         - User
+  /api/picotera/model-metadata/matches:
+    post:
+      operationId: matchModelMetadata
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchModelMetadataRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchModelMetadataResponseBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PicoTeraError"
+          description: Error
+      summary: Match model metadata candidates for a model against the current catalog
+  /api/picotera/model-metadata/refresh:
+    post:
+      operationId: refreshModelMetadata
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshModelMetadataResponseBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PicoTeraError"
+          description: Error
+      summary: Fetch the online model metadata catalog and replace the in-memory one
   /api/picotera/models:
     get:
       operationId: listModels
@@ -3661,46 +3750,6 @@ paths:
                 $ref: "#/components/schemas/PicoTeraError"
           description: Error
       summary: Get overview summary totals
-  /api/picotera/pricing/matches:
-    post:
-      operationId: matchPricing
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MatchPricingRequestBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MatchPricingResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PicoTeraError"
-          description: Error
-      summary: Match pricing candidates for a model against the current pricing catalog
-  /api/picotera/pricing/refresh:
-    post:
-      operationId: refreshPricing
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RefreshPricingResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PicoTeraError"
-          description: Error
-      summary: Fetch the online pricing catalog and replace the in-memory one
   /api/picotera/projects:
     get:
       operationId: listProjects

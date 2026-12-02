@@ -191,6 +191,35 @@ func TestSession_PatchContext_VisibleToHook(t *testing.T) {
 	}
 }
 
+func TestSession_PatchContext_RoutedModelMetadata(t *testing.T) {
+	s := newTestSession(t, db.Script{ID: "a", Source: `
+		picotera.hooks.rewriteModel.tap("a", function (ctx) {
+			var m = ctx.routedModel;
+			return JSON.stringify([m.contextTokens, m.maxInputTokens, m.maxOutputTokens, m.inputModalities]);
+		});
+	`})
+	ctxTokens := int32(200000)
+	if err := s.PatchContext(ContextPatch{
+		RoutedModel: &ModelSummary{
+			Name:        "routed",
+			Annotations: map[string]string{},
+			ModelMetadata: ModelMetadata{
+				ContextTokens:   &ctxTokens,
+				InputModalities: []string{"text", "image"},
+			},
+		},
+	}); err != nil {
+		t.Fatalf("PatchContext: %v", err)
+	}
+	out, err := s.RunRewriteModel("ignored")
+	if err != nil {
+		t.Fatalf("RunRewriteModel: %v", err)
+	}
+	if want := `[200000,null,null,["text","image"]]`; out != want {
+		t.Errorf("routedModel metadata = %s, want %s", out, want)
+	}
+}
+
 func TestSession_PatchContext_PreservesCustomFields(t *testing.T) {
 	// A hook stashes a value on ctx; a later PatchContext (Object.assign) must
 	// not wipe it, and a later hook can read it back.

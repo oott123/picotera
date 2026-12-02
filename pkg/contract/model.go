@@ -8,6 +8,7 @@ import (
 	"picotera/pkg/db"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type GetModelRequest struct {
@@ -15,9 +16,9 @@ type GetModelRequest struct {
 }
 
 type ModelView struct {
-	Name        string            `json:"name"`
-	Disabled    bool              `json:"disabled"`
-	Pricing     *Pricing          `json:"pricing,omitempty"`
+	Name     string `json:"name"`
+	Disabled bool   `json:"disabled"`
+	ModelMetadata
 	Annotations map[string]string `json:"annotations"`
 }
 
@@ -110,16 +111,23 @@ func ToModelView(model *db.Model) (*ModelView, error) {
 		return nil, err
 	}
 	return &ModelView{
-		Name:        model.Name,
-		Disabled:    model.Disabled,
-		Pricing:     pricing,
+		Name:     model.Name,
+		Disabled: model.Disabled,
+		ModelMetadata: ModelMetadata{
+			Pricing:         pricing,
+			ContextTokens:   int4ToPtr(model.ContextTokens),
+			MaxInputTokens:  int4ToPtr(model.MaxInputTokens),
+			MaxOutputTokens: int4ToPtr(model.MaxOutputTokens),
+			InputModalities: model.InputModalities,
+		},
 		Annotations: anno,
 	}, nil
 }
 
 // FromModelView converts a ModelView into the sqlc UpsertModel params, marshaling
 // pricing and annotations to JSONB. A nil/empty annotations map is written as
-// "{}" so the column never goes through the DEFAULT path on update.
+// "{}" so the column never goes through the DEFAULT path on update. A nil
+// metadata field is written as SQL NULL.
 func FromModelView(view *ModelView) (*db.UpsertModelParams, error) {
 	pricingBytes, err := PricingToJSONB(view.Pricing)
 	if err != nil {
@@ -134,9 +142,28 @@ func FromModelView(view *ModelView) (*db.UpsertModelParams, error) {
 		return nil, err
 	}
 	return &db.UpsertModelParams{
-		Name:        view.Name,
-		Disabled:    view.Disabled,
-		Pricing:     pricingBytes,
-		Annotations: annoBytes,
+		Name:            view.Name,
+		Disabled:        view.Disabled,
+		Pricing:         pricingBytes,
+		Annotations:     annoBytes,
+		ContextTokens:   ptrToInt4(view.ContextTokens),
+		MaxInputTokens:  ptrToInt4(view.MaxInputTokens),
+		MaxOutputTokens: ptrToInt4(view.MaxOutputTokens),
+		InputModalities: view.InputModalities,
 	}, nil
+}
+
+func int4ToPtr(v pgtype.Int4) *int32 {
+	if !v.Valid {
+		return nil
+	}
+	x := v.Int32
+	return &x
+}
+
+func ptrToInt4(v *int32) pgtype.Int4 {
+	if v == nil {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: *v, Valid: true}
 }

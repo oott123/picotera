@@ -104,6 +104,12 @@ type gatewayModelState struct {
 	Original    string
 	Routed      string
 	Annotations map[string]string
+	Metadata    jsx.ModelMetadata
+}
+
+// summary is the ctx.routedModel view of the routed model.
+func (m gatewayModelState) summary() jsx.ModelSummary {
+	return jsx.ModelSummary{Name: m.Routed, Annotations: m.Annotations, ModelMetadata: m.Metadata}
 }
 
 type gatewayModelMode struct {
@@ -387,7 +393,7 @@ func (f *gatewayFlow) resolveAndRewriteModel() bool {
 		return false
 	}
 	f.session = session
-	f.model.Annotations = f.h.fetchModelAnnotations(f.ctxs.Request, mode.RoutedModel)
+	f.model.Annotations, f.model.Metadata = f.h.fetchModel(f.ctxs.Request, mode.RoutedModel)
 	f.preRewriteBody = append([]byte(nil), f.body...)
 
 	endpointType := "gateway"
@@ -439,13 +445,13 @@ func (f *gatewayFlow) resolveAndRewriteModel() bool {
 		mode.RoutedModel = newModel
 		f.model.Routed = newModel
 		f.model.Mode = mode
-		f.model.Annotations = f.h.fetchModelAnnotations(f.ctxs.Request, newModel)
+		f.model.Annotations, f.model.Metadata = f.h.fetchModel(f.ctxs.Request, newModel)
 		f.updateMetaModel(newModel)
 	}
 
 	// Reflect the final routed model (and, if the body/annotations changed, the
 	// updated request/annotations) onto the persistent ctx.
-	routed := jsx.ModelSummary{Name: f.model.Routed, Annotations: f.model.Annotations}
+	routed := f.model.summary()
 	finalReq := serializeClientRequest(f.r, f.model.Routed, f.config.PathVars)
 	finalAnno := annotations.Merge(f.model.Annotations, f.auth.UserAnno, f.auth.APIKeyAnno)
 	if err := f.session.PatchContext(jsx.ContextPatch{
@@ -481,7 +487,7 @@ func (f *gatewayFlow) resolveAndSortCandidates() ([]jsx.CandidateView, map[strin
 	}
 	// Candidate resolution may have refined the model annotations; reflect the
 	// final routedModel + merged annotations onto ctx before sortProviders.
-	routed := jsx.ModelSummary{Name: f.model.Routed, Annotations: f.model.Annotations}
+	routed := f.model.summary()
 	mergedAnno := annotations.Merge(f.model.Annotations, f.auth.UserAnno, f.auth.APIKeyAnno)
 	if err := f.session.PatchContext(jsx.ContextPatch{
 		RoutedModel: &routed,
