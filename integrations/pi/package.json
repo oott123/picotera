@@ -1,6 +1,6 @@
 {
   "name": "pi-picotera",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "pi provider for PicoTera LLM gateways",
   "type": "module",
   "keywords": [

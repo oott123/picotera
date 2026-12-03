@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1]
 
 - Thinking levels now come from the model's reasoning efforts in PicoTera's model metadata: `reasoning` is on and `thinkingLevelMap` maps each pi level onto the reasoning effort the model accepts, falling back to the built-in model's settings when the efforts are unknown or empty.
 
