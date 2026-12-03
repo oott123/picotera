@@ -1,4 +1,4 @@
-import type { Api, Model, ModelCost } from "@earendil-works/pi-ai";
+import type { Api, Model, ModelCost, ThinkingLevelMap } from "@earendil-works/pi-ai";
 import type { Catalog, CatalogModel, CatalogPricing } from "./catalog.ts";
 import { createTargetResolver, type GenerationApi, type Route } from "./route.ts";
 
@@ -46,22 +46,66 @@ function toPiModel(entry: CatalogModel, api: GenerationApi, baseUrl: string, rat
   const sameApi = candidate?.api === api ? candidate : undefined;
   const builtin = sameApi ?? lookup.firstById(entry.id);
 
+  const thinking = toPiThinking(entry.reasoning_efforts, api, sameApi);
+
   const model: Model<Api> = {
     id: entry.id,
     name: builtin?.name ?? entry.id,
     api,
     provider: PROVIDER_ID,
     baseUrl,
-    reasoning: builtin?.reasoning ?? false,
+    reasoning: thinking !== undefined || (builtin?.reasoning ?? false),
     input: entry.input_modalities !== undefined ? toPiInput(entry.input_modalities) : (builtin?.input ?? ["text"]),
     cost: toPiCost(entry.pricing, rates),
     contextWindow: entry.context_tokens ?? builtin?.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
     maxTokens: entry.max_output_tokens ?? builtin?.maxTokens ?? DEFAULT_MAX_TOKENS,
   };
-  if (sameApi?.thinkingLevelMap !== undefined) model.thinkingLevelMap = sameApi.thinkingLevelMap;
+  if (thinking !== undefined) model.thinkingLevelMap = thinking.thinkingLevelMap;
+  else if (sameApi?.thinkingLevelMap !== undefined) model.thinkingLevelMap = sameApi.thinkingLevelMap;
   if (sameApi?.compat !== undefined) model.compat = sameApi.compat;
   if (sameApi?.promptCache !== undefined) model.promptCache = sameApi.promptCache;
   return model;
+}
+
+/** pi thinking levels that map one-to-one onto the reasoning effort of the same name. */
+const SAME_NAME_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
+
+/** The only values pi's Gemini implementation accepts; anything else throws. */
+const GOOGLE_LEVELS: readonly string[] = ["minimal", "low", "medium", "high", "xhigh"];
+
+/**
+ * Builds pi's thinking levels from picotera's reasoning efforts. Returns
+ * undefined when the efforts give no usable level — unknown, [] (the model may
+ * still think on a token budget) or only `none` — leaving the built-in model's
+ * settings in place.
+ */
+function toPiThinking(efforts: string[] | undefined, api: GenerationApi, sameApi: Model<Api> | undefined): { thinkingLevelMap: ThinkingLevelMap } | undefined {
+  if (efforts === undefined || efforts.length === 0) return undefined;
+
+  const map: ThinkingLevelMap = {};
+  // pi has no instant level; it stands in for minimal when minimal itself is absent.
+  map.minimal = efforts.includes("minimal") ? "minimal" : efforts.includes("instant") ? "instant" : null;
+  for (const level of SAME_NAME_LEVELS) map[level] = efforts.includes(level) ? level : null;
+  if (api === "google-generative-ai") {
+    for (const level of ["minimal", ...SAME_NAME_LEVELS] as const) {
+      const value = map[level];
+      if (typeof value === "string" && !GOOGLE_LEVELS.includes(value)) map[level] = null;
+    }
+  }
+  if (Object.values(map).every((v) => v === null)) return undefined;
+
+  if (efforts.includes("none")) {
+    map.off = "none";
+  } else if (api === "openai-responses") {
+    // pi's Responses implementation turns thinking off by sending effort
+    // "none", which this model doesn't take.
+    map.off = null;
+  } else if (sameApi?.thinkingLevelMap !== undefined && Object.hasOwn(sameApi.thinkingLevelMap, "off")) {
+    // Anthropic and Gemini turn thinking off with a separate switch, so the
+    // built-in model's answer still holds.
+    map.off = sameApi.thinkingLevelMap.off;
+  }
+  return { thinkingLevelMap: map };
 }
 
 function toPiInput(modalities: string[]): Model<Api>["input"] {

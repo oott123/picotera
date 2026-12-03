@@ -1147,6 +1147,14 @@ func pgInt4ToPtr(v pgtype.Int4) *int32 {
 	return &x
 }
 
+func pgTextToPtr(v pgtype.Text) *string {
+	if !v.Valid {
+		return nil
+	}
+	x := v.String
+	return &x
+}
+
 // metricsToPG converts ResponseMetrics to pgtype fields for DB queries.
 func metricsToPG(m ResponseMetrics) (ttftMs pgtype.Int4, inputTokens pgtype.Int4, outputTokens pgtype.Int4, cacheReadTokens pgtype.Int4, cacheWriteTokens pgtype.Int4, cacheWrite1hTokens pgtype.Int4) {
 	if m.TTFTMs != nil {

@@ -13,6 +13,10 @@ import (
 // enum tag on ModelMetadata.InputModalities.
 var InputModalities = []string{"text", "image", "pdf", "video", "audio"}
 
+// ReasoningEfforts is every supported reasoning effort in ascending order,
+// kept in step with the enum tags on ModelMetadata.
+var ReasoningEfforts = []string{"none", "instant", "minimal", "low", "medium", "high", "xhigh", "max"}
+
 // ModelMetadata is the catalog-sourced description of a model. A nil field is
 // unknown.
 type ModelMetadata struct {
@@ -21,10 +25,16 @@ type ModelMetadata struct {
 	MaxInputTokens  *int32   `json:"maxInputTokens,omitempty" minimum:"1"`
 	MaxOutputTokens *int32   `json:"maxOutputTokens,omitempty" minimum:"1"`
 	InputModalities []string `json:"inputModalities,omitempty" enum:"text,image,pdf,video,audio" minItems:"1" uniqueItems:"true"`
+	// ReasoningEfforts: nil is unknown, an empty list means the model takes no
+	// reasoning effort.
+	ReasoningEfforts       *[]string `json:"reasoningEfforts,omitempty" enum:"none,instant,minimal,low,medium,high,xhigh,max" uniqueItems:"true"`
+	DefaultReasoningEffort *string   `json:"defaultReasoningEffort,omitempty" enum:"none,instant,minimal,low,medium,high,xhigh,max"`
 }
 
-// Validate checks the pricing and the four metadata fields. A non-nil but
-// empty InputModalities is invalid: unknown is nil.
+// Validate checks the pricing and the metadata fields. A non-nil but empty
+// InputModalities is invalid: unknown is nil. ReasoningEfforts must ascend in
+// the order of the ReasoningEfforts variable, and DefaultReasoningEffort must
+// be one of them.
 func (m *ModelMetadata) Validate() error {
 	if err := m.Pricing.Validate(); err != nil {
 		return err
@@ -50,6 +60,29 @@ func (m *ModelMetadata) Validate() error {
 		}
 		if slices.Contains(m.InputModalities[:i], v) {
 			return fmt.Errorf("inputModalities[%d] %q is duplicated", i, v)
+		}
+	}
+	if m.ReasoningEfforts != nil {
+		efforts := *m.ReasoningEfforts
+		for i, v := range efforts {
+			rank := slices.Index(ReasoningEfforts, v)
+			if rank < 0 {
+				return fmt.Errorf("reasoningEfforts[%d] %q is not a supported reasoning effort", i, v)
+			}
+			if i > 0 && rank <= slices.Index(ReasoningEfforts, efforts[i-1]) {
+				return fmt.Errorf("reasoningEfforts[%d] %q must come after %q", i, v, efforts[i-1])
+			}
+		}
+	}
+	if d := m.DefaultReasoningEffort; d != nil {
+		if !slices.Contains(ReasoningEfforts, *d) {
+			return fmt.Errorf("defaultReasoningEffort %q is not a supported reasoning effort", *d)
+		}
+		if m.ReasoningEfforts == nil {
+			return errors.New("defaultReasoningEffort requires reasoningEfforts")
+		}
+		if !slices.Contains(*m.ReasoningEfforts, *d) {
+			return fmt.Errorf("defaultReasoningEffort %q is not in reasoningEfforts", *d)
 		}
 	}
 	return nil

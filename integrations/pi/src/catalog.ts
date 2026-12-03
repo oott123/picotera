@@ -23,6 +23,8 @@ export interface CatalogModel {
   max_input_tokens?: number;
   max_output_tokens?: number;
   input_modalities?: string[];
+  /** Reasoning efforts the model accepts, as API values; [] means none. */
+  reasoning_efforts?: string[];
   pricing?: CatalogPricing;
   /** Paths of the endpoints serving this model, in gateway candidate order. */
   endpoints: string[];
@@ -117,6 +119,9 @@ function parseModel(value: unknown, at: string, endpointPaths: Set<string>): Cat
   if (m.max_output_tokens !== undefined) model.max_output_tokens = positiveInteger(m.max_output_tokens, `${at}.max_output_tokens`);
   if (m.input_modalities !== undefined) {
     model.input_modalities = array(m.input_modalities, `${at}.input_modalities`).map((v, i) => nonEmptyString(v, `${at}.input_modalities[${i}]`));
+  }
+  if (m.reasoning_efforts !== undefined) {
+    model.reasoning_efforts = array(m.reasoning_efforts, `${at}.reasoning_efforts`).map((v, i) => nonEmptyString(v, `${at}.reasoning_efforts[${i}]`));
   }
   if (m.pricing !== undefined) model.pricing = parsePricing(m.pricing, `${at}.pricing`);
   return model;

@@ -11,7 +11,7 @@ import (
 
 const onlineModelID = "picotera-online-only-model"
 
-const onlineCatalog = `{"schema_version":"1.1","generated_at":"2026-10-09T00:00:00Z","providers":[{"id":"test","name":"Test","models":[{"id":"` + onlineModelID + `","name":"Online Only","aliases":[],"currency":"USD","unit":"per_1m_tokens","prices":{"input":{"type":"flat","price":1},"output":{"type":"flat","price":2}},"limits":{"context_tokens":131072,"max_output_tokens":8192},"input_modalities":["text","audio"]}]}]}`
+const onlineCatalog = `{"schema_version":"1.2","generated_at":"2026-10-09T00:00:00Z","providers":[{"id":"test","name":"Test","models":[{"id":"` + onlineModelID + `","name":"Online Only","aliases":[],"currency":"USD","unit":"per_1m_tokens","prices":{"input":{"type":"flat","price":1},"output":{"type":"flat","price":2}},"limits":{"context_tokens":131072,"max_output_tokens":8192},"input_modalities":["text","audio"],"reasoning_efforts":["low","medium","high"],"default_reasoning_effort":"medium"}]}]}`
 
 func serveBody(t *testing.T, status int, body string) string {
 	t.Helper()
@@ -63,14 +63,20 @@ func TestRefreshFallsThroughToNextURL(t *testing.T) {
 	if !slices.Equal(got[0].InputModalities, []string{"text", "audio"}) {
 		t.Fatalf("inputModalities = %#v, want [text audio]", got[0].InputModalities)
 	}
+	if got[0].ReasoningEfforts == nil || !slices.Equal(*got[0].ReasoningEfforts, []string{"low", "medium", "high"}) {
+		t.Fatalf("reasoningEfforts = %v, want [low medium high]", got[0].ReasoningEfforts)
+	}
+	if got[0].DefaultReasoningEffort == nil || *got[0].DefaultReasoningEffort != "medium" {
+		t.Fatalf("defaultReasoningEffort = %v, want medium", got[0].DefaultReasoningEffort)
+	}
 }
 
 func TestRefreshAllFailedKeepsCurrent(t *testing.T) {
 	urls := []string{
 		serveBody(t, http.StatusNotFound, onlineCatalog),
 		serveBody(t, http.StatusOK, "{not json"),
-		serveBody(t, http.StatusOK, strings.Replace(onlineCatalog, `"1.1"`, `"2.0"`, 1)),
-		serveBody(t, http.StatusOK, `{"schema_version":"1.1","providers":[]}`),
+		serveBody(t, http.StatusOK, strings.Replace(onlineCatalog, `"1.2"`, `"2.0"`, 1)),
+		serveBody(t, http.StatusOK, `{"schema_version":"1.2","providers":[]}`),
 	}
 	s, err := NewSource(urls)
 	if err != nil {
@@ -96,17 +102,17 @@ func TestRefreshAllFailedKeepsCurrent(t *testing.T) {
 	}
 }
 
-func TestRefreshRejectsSchemaVersion10(t *testing.T) {
-	s, err := NewSource([]string{serveBody(t, http.StatusOK, strings.Replace(onlineCatalog, `"1.1"`, `"1.0"`, 1))})
+func TestRefreshRejectsSchemaVersion11(t *testing.T) {
+	s, err := NewSource([]string{serveBody(t, http.StatusOK, strings.Replace(onlineCatalog, `"1.2"`, `"1.1"`, 1))})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, err = s.Refresh(context.Background())
-	if err == nil || !strings.Contains(err.Error(), `unsupported model metadata schema_version "1.0"`) {
+	if err == nil || !strings.Contains(err.Error(), `unsupported model metadata schema_version "1.1"`) {
 		t.Fatalf("err = %v, want schema version error", err)
 	}
 	if id := topModelID(s, onlineModelID); id != "" {
-		t.Fatalf("1.0 catalog was installed")
+		t.Fatalf("1.1 catalog was installed")
 	}
 }
 

@@ -46,6 +46,9 @@ type model struct {
 
 	Limits          limits   `json:"limits"`
 	InputModalities []string `json:"input_modalities"`
+	// null and absent are both unknown; [] means no reasoning effort.
+	ReasoningEfforts       *[]string `json:"reasoning_efforts"`
+	DefaultReasoningEffort *string   `json:"default_reasoning_effort"`
 }
 
 type limits struct {
@@ -172,8 +175,8 @@ func (c *catalog) match(target string, limit int) []contract.ModelMetadataMatchC
 }
 
 // convertModelMetadata converts a catalog model into its metadata. Pricing the
-// conversion can't express leaves Pricing nil; out-of-range limits and invalid
-// modalities are errors.
+// conversion can't express leaves Pricing nil; out-of-range limits, invalid
+// modalities and invalid reasoning efforts are errors.
 func convertModelMetadata(m model) (contract.ModelMetadata, error) {
 	var meta contract.ModelMetadata
 	if pricing, ok := convertModelPricing(m); ok {
@@ -198,6 +201,8 @@ func convertModelMetadata(m model) (contract.ModelMetadata, error) {
 		*f.dest = &v
 	}
 	meta.InputModalities = m.InputModalities
+	meta.ReasoningEfforts = m.ReasoningEfforts
+	meta.DefaultReasoningEffort = m.DefaultReasoningEffort
 	if err := meta.Validate(); err != nil {
 		return contract.ModelMetadata{}, err
 	}

@@ -192,31 +192,54 @@ func TestSession_PatchContext_VisibleToHook(t *testing.T) {
 }
 
 func TestSession_PatchContext_RoutedModelMetadata(t *testing.T) {
-	s := newTestSession(t, db.Script{ID: "a", Source: `
-		picotera.hooks.rewriteModel.tap("a", function (ctx) {
-			var m = ctx.routedModel;
-			return JSON.stringify([m.contextTokens, m.maxInputTokens, m.maxOutputTokens, m.inputModalities]);
-		});
-	`})
 	ctxTokens := int32(200000)
-	if err := s.PatchContext(ContextPatch{
-		RoutedModel: &ModelSummary{
-			Name:        "routed",
-			Annotations: map[string]string{},
-			ModelMetadata: ModelMetadata{
-				ContextTokens:   &ctxTokens,
-				InputModalities: []string{"text", "image"},
-			},
+	high := "high"
+	cases := []struct {
+		name string
+		meta ModelMetadata
+		want string
+	}{
+		{
+			name: "reasoning unknown",
+			meta: ModelMetadata{ContextTokens: &ctxTokens, InputModalities: []string{"text", "image"}},
+			want: `[200000,null,null,["text","image"],null,null]`,
 		},
-	}); err != nil {
-		t.Fatalf("PatchContext: %v", err)
+		{
+			name: "reasoning unsupported",
+			meta: ModelMetadata{ReasoningEfforts: []string{}},
+			want: `[null,null,null,null,[],null]`,
+		},
+		{
+			name: "reasoning supported",
+			meta: ModelMetadata{ReasoningEfforts: []string{"low", "high"}, DefaultReasoningEffort: &high},
+			want: `[null,null,null,null,["low","high"],"high"]`,
+		},
 	}
-	out, err := s.RunRewriteModel("ignored")
-	if err != nil {
-		t.Fatalf("RunRewriteModel: %v", err)
-	}
-	if want := `[200000,null,null,["text","image"]]`; out != want {
-		t.Errorf("routedModel metadata = %s, want %s", out, want)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := newTestSession(t, db.Script{ID: "a", Source: `
+				picotera.hooks.rewriteModel.tap("a", function (ctx) {
+					var m = ctx.routedModel;
+					return JSON.stringify([m.contextTokens, m.maxInputTokens, m.maxOutputTokens, m.inputModalities, m.reasoningEfforts, m.defaultReasoningEffort]);
+				});
+			`})
+			if err := s.PatchContext(ContextPatch{
+				RoutedModel: &ModelSummary{
+					Name:          "routed",
+					Annotations:   map[string]string{},
+					ModelMetadata: c.meta,
+				},
+			}); err != nil {
+				t.Fatalf("PatchContext: %v", err)
+			}
+			out, err := s.RunRewriteModel("ignored")
+			if err != nil {
+				t.Fatalf("RunRewriteModel: %v", err)
+			}
+			if out != c.want {
+				t.Errorf("routedModel metadata = %s, want %s", out, c.want)
+			}
+		})
 	}
 }
 

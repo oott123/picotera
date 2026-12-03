@@ -27,7 +27,7 @@ var DefaultURLs = []string{
 
 const (
 	fetchTimeout  = 30 * time.Second
-	schemaVersion = "1.1"
+	schemaVersion = "1.2"
 )
 
 // maxCatalogSize is a var so tests can lower it.

@@ -71,12 +71,21 @@ pi
 
 ## 模型字段
 
-上下文长度、最大输出、输入模态和价格以 PicoTera 为准。PicoTera 没有提供的字段，按模型 ID 从 pi 内置目录借用：
+上下文长度、最大输出、输入模态、可用推理强度和价格以 PicoTera 为准。PicoTera 没有提供的字段，按模型 ID 从 pi 内置目录借用：
 
 * 同协议匹配：Anthropic Messages、OpenAI Responses、Gemini 分别查 pi 内置的 `anthropic`、`openai`、`google` 提供商中同 ID 且同协议的模型，借用显示名、`reasoning`、上下文与输出上限、输入模态，以及 `thinkingLevelMap`、`compat`、`promptCache`。
 * 同 ID 匹配：同协议没有匹配时，取 pi 内置目录中第一个同 ID 的模型，只借用显示名、`reasoning`、上下文与输出上限、输入模态。OpenAI Chat Completions 总是走这一步。
 
 都没有匹配时，上下文为 128000，最大输出为 16384，`reasoning` 为 `false`，显示名为模型 ID。
+
+PicoTera 给出非空的可用推理强度时，`reasoning` 为 `true`，`thinkingLevelMap` 由该列表生成，不再借用内置模型：
+
+* `low`、`medium`、`high`、`xhigh`、`max` 映射到同名推理强度，列表中没有的档位不可用。
+* `minimal` 映射到 `minimal`；没有 `minimal` 时用 `instant`。
+* Gemini 只接受 `minimal`、`low`、`medium`、`high`、`xhigh`，映射到 `max` 或 `instant` 的档位不可用。
+* `off`：列表含 `none` 时映射到 `none`；否则 OpenAI Responses 下不可关闭思考，其他协议沿用同协议内置模型的 `off`。
+
+可用推理强度未知、为空，或者只有 `none` 时，`reasoning` 和 `thinkingLevelMap` 仍按上面的规则借用。默认推理强度不使用，pi 的默认思考档位由其自身设置决定。
 
 价格按 PicoTera 的汇率换算为美元，阶梯价格对应 pi 的 `tiers`；1 小时缓存写入和隐式缓存读取的价格不映射。模型没有价格，或其币种没有汇率时，费用为 0，与 PicoTera 不记录费用一致。
 
@@ -103,6 +112,8 @@ pi
       "context_tokens": 200000,
       "max_output_tokens": 64000,
       "input_modalities": ["text", "image", "pdf"],
+      "reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+      "default_reasoning_effort": "high",
       "pricing": {
         "currency": "USD",
         "tiers": [
@@ -120,5 +131,7 @@ pi
 ```
 
 * `data[].endpoints`：服务该模型的端点路径，按网关候选顺序排列。同一渠道的多个协议中，Anthropic Messages、OpenAI Responses、OpenAI Chat Completions、Gemini streamGenerateContent、Gemini generateContent 依次靠前。
+* `data[].reasoning_efforts`：可用推理强度，取值按 `none`、`instant`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max` 的顺序排列；`[]` 表示模型不支持推理强度，未知时省略。
+* `data[].default_reasoning_effort`：默认推理强度，必定出现在 `reasoning_efforts` 中，未知时省略。
 * `endpoints[].base_path`：官方 SDK 的 base URL 路径部分，实例 origin 拼上它即为 base URL；`null` 表示该端点不能按 SDK 约定访问。
 * `exchange_rates`：价格中出现的币种对美元的汇率（每美元兑多少该币种）。

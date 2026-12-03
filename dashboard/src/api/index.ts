@@ -5,6 +5,7 @@ export type ProviderModelEntry = components['schemas']['ProviderModelEntry']
 export type CreateProviderRequestBody = components['schemas']['CreateProviderRequestBody']
 export type ModelView = components['schemas']['ModelView']
 export type InputModality = NonNullable<ModelView['inputModalities']>[number]
+export type ReasoningEffort = NonNullable<ModelView['defaultReasoningEffort']>
 export type RecalculateModelCostsRequestBody =
   components['schemas']['RecalculateModelCostsRequestBody']
 export type RecalculateModelCostsResponseBody =

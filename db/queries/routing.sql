@@ -2,7 +2,7 @@
 SELECT * FROM endpoint WHERE path = $1 LIMIT 1;
 
 -- name: ListAvailableModels :many
-SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.pricing
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.reasoning_efforts, m.default_reasoning_effort, m.pricing
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (

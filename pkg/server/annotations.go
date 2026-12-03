@@ -28,10 +28,12 @@ func (s *Server) fetchModel(ctx context.Context, modelName string) (map[string]s
 		return map[string]string{}, jsx.ModelMetadata{}
 	}
 	meta := jsx.ModelMetadata{
-		ContextTokens:   pgInt4ToPtr(row.ContextTokens),
-		MaxInputTokens:  pgInt4ToPtr(row.MaxInputTokens),
-		MaxOutputTokens: pgInt4ToPtr(row.MaxOutputTokens),
-		InputModalities: row.InputModalities,
+		ContextTokens:          pgInt4ToPtr(row.ContextTokens),
+		MaxInputTokens:         pgInt4ToPtr(row.MaxInputTokens),
+		MaxOutputTokens:        pgInt4ToPtr(row.MaxOutputTokens),
+		InputModalities:        row.InputModalities,
+		ReasoningEfforts:       row.ReasoningEfforts,
+		DefaultReasoningEffort: pgTextToPtr(row.DefaultReasoningEffort),
 	}
 	out, err := annotations.Decode(row.Annotations)
 	if err != nil {

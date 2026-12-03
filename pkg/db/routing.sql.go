@@ -549,7 +549,7 @@ func (q *Queries) ListAvailableModelRoutes(ctx context.Context) ([]ListAvailable
 }
 
 const listAvailableModels = `-- name: ListAvailableModels :many
-SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.pricing
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.reasoning_efforts, m.default_reasoning_effort, m.pricing
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (
@@ -574,12 +574,14 @@ ORDER BY m.name
 `
 
 type ListAvailableModelsRow struct {
-	Name            string      `json:"name"`
-	ContextTokens   pgtype.Int4 `json:"contextTokens"`
-	MaxInputTokens  pgtype.Int4 `json:"maxInputTokens"`
-	MaxOutputTokens pgtype.Int4 `json:"maxOutputTokens"`
-	InputModalities []string    `json:"inputModalities"`
-	Pricing         []byte      `json:"pricing"`
+	Name                   string      `json:"name"`
+	ContextTokens          pgtype.Int4 `json:"contextTokens"`
+	MaxInputTokens         pgtype.Int4 `json:"maxInputTokens"`
+	MaxOutputTokens        pgtype.Int4 `json:"maxOutputTokens"`
+	InputModalities        []string    `json:"inputModalities"`
+	ReasoningEfforts       []string    `json:"reasoningEfforts"`
+	DefaultReasoningEffort pgtype.Text `json:"defaultReasoningEffort"`
+	Pricing                []byte      `json:"pricing"`
 }
 
 func (q *Queries) ListAvailableModels(ctx context.Context) ([]ListAvailableModelsRow, error) {
@@ -597,6 +599,8 @@ func (q *Queries) ListAvailableModels(ctx context.Context) ([]ListAvailableModel
 			&i.MaxInputTokens,
 			&i.MaxOutputTokens,
 			&i.InputModalities,
+			&i.ReasoningEfforts,
+			&i.DefaultReasoningEffort,
 			&i.Pricing,
 		); err != nil {
 			return nil, err

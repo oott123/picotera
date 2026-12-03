@@ -57,14 +57,16 @@ type KvEntry struct {
 }
 
 type Model struct {
-	Name            string      `json:"name"`
-	Disabled        bool        `json:"disabled"`
-	Pricing         []byte      `json:"pricing"`
-	Annotations     []byte      `json:"annotations"`
-	ContextTokens   pgtype.Int4 `json:"contextTokens"`
-	MaxInputTokens  pgtype.Int4 `json:"maxInputTokens"`
-	MaxOutputTokens pgtype.Int4 `json:"maxOutputTokens"`
-	InputModalities []string    `json:"inputModalities"`
+	Name                   string      `json:"name"`
+	Disabled               bool        `json:"disabled"`
+	Pricing                []byte      `json:"pricing"`
+	Annotations            []byte      `json:"annotations"`
+	ContextTokens          pgtype.Int4 `json:"contextTokens"`
+	MaxInputTokens         pgtype.Int4 `json:"maxInputTokens"`
+	MaxOutputTokens        pgtype.Int4 `json:"maxOutputTokens"`
+	InputModalities        []string    `json:"inputModalities"`
+	ReasoningEfforts       []string    `json:"reasoningEfforts"`
+	DefaultReasoningEffort pgtype.Text `json:"defaultReasoningEffort"`
 }
 
 type Project struct {

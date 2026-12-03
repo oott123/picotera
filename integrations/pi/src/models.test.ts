@@ -127,6 +127,77 @@ test("image modality maps to pi image input", () => {
   assert.deepEqual(convert({ id: "x", input_modalities: ["image", "text", "audio"] }, ANTHROPIC).input, ["text", "image"]);
 });
 
+const RESPONSES: Route = { kind: "unified", api: "openai-responses" };
+const GEMINI: Route = { kind: "unified", api: "google-generative-ai" };
+
+test("reasoning efforts replace the built-in thinking levels", () => {
+  const m = convert({ id: "claude", reasoning_efforts: ["low", "medium", "high", "xhigh", "max"] }, ANTHROPIC, [
+    builtin("anthropic", "anthropic-messages", "claude", { reasoning: false }),
+  ]);
+  assert.equal(m.reasoning, true);
+  assert.deepEqual(m.thinkingLevelMap, { minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" });
+});
+
+test("off follows the same-API built-in model on Anthropic", () => {
+  const m = convert({ id: "claude", reasoning_efforts: ["low", "medium", "high", "xhigh", "max"] }, ANTHROPIC, [
+    builtin("anthropic", "anthropic-messages", "claude", { thinkingLevelMap: { off: null } }),
+  ]);
+  assert.equal(m.thinkingLevelMap?.off, null);
+});
+
+test("none maps to off", () => {
+  const m = convert({ id: "gpt", reasoning_efforts: ["none", "low", "medium", "high", "xhigh"] }, RESPONSES);
+  assert.equal(m.thinkingLevelMap?.off, "none");
+  assert.equal(m.thinkingLevelMap?.minimal, null);
+  assert.equal(m.thinkingLevelMap?.max, null);
+});
+
+test("Responses can't turn thinking off without none", () => {
+  const m = convert({ id: "gpt", reasoning_efforts: ["minimal", "low", "medium", "high"] }, RESPONSES);
+  assert.equal(m.thinkingLevelMap?.off, null);
+});
+
+test("Gemini drops max", () => {
+  const m = convert({ id: "gemini", reasoning_efforts: ["low", "medium", "high", "max"] }, GEMINI);
+  assert.equal(m.thinkingLevelMap?.max, null);
+  assert.equal(m.thinkingLevelMap?.high, "high");
+});
+
+test("Gemini drops instant", () => {
+  const m = convert({ id: "gemini", reasoning_efforts: ["instant", "low"] }, GEMINI);
+  assert.equal(m.thinkingLevelMap?.minimal, null);
+  assert.equal(m.thinkingLevelMap?.low, "low");
+});
+
+for (const [name, efforts] of [
+  ["empty", []],
+  ["absent", undefined],
+  ["none only", ["none"]],
+] as const) {
+  test(`${name} reasoning efforts keep the built-in thinking levels`, () => {
+    const withBuiltin = convert({ id: "claude", reasoning_efforts: efforts?.slice() }, ANTHROPIC, [builtin("anthropic", "anthropic-messages", "claude")]);
+    assert.equal(withBuiltin.reasoning, true);
+    assert.deepEqual(withBuiltin.thinkingLevelMap, { xhigh: "max" });
+    const bare = convert({ id: "mystery", reasoning_efforts: efforts?.slice() }, ANTHROPIC);
+    assert.equal(bare.reasoning, false);
+    assert.equal(bare.thinkingLevelMap, undefined);
+  });
+}
+
+test("instant stands in for minimal", () => {
+  const m = convert({ id: "gpt", reasoning_efforts: ["instant", "low", "medium", "high"] }, RESPONSES);
+  assert.equal(m.reasoning, true);
+  assert.equal(m.thinkingLevelMap?.minimal, "instant");
+  assert.equal(m.thinkingLevelMap?.low, "low");
+  assert.equal(m.thinkingLevelMap?.medium, "medium");
+  assert.equal(m.thinkingLevelMap?.high, "high");
+});
+
+test("minimal wins over instant", () => {
+  const m = convert({ id: "gpt", reasoning_efforts: ["instant", "minimal", "low"] }, RESPONSES);
+  assert.equal(m.thinkingLevelMap?.minimal, "minimal");
+});
+
 const tier = (min: number, scale: number) => ({
   min_input_tokens: min,
   input: 1 * scale,

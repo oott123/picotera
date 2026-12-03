@@ -1,6 +1,7 @@
 package modelmeta
 
 import (
+	"encoding/json"
 	"math"
 	"slices"
 	"strconv"
@@ -262,8 +263,57 @@ func TestConvertModelMetadata(t *testing.T) {
 	}
 }
 
+func TestConvertModelMetadataReasoningEffort(t *testing.T) {
+	cases := []struct {
+		name        string
+		fields      string
+		wantEfforts []string
+		wantDefault string
+		wantErr     string
+	}{
+		{name: "absent"},
+		{name: "null", fields: `"reasoning_efforts":null,"default_reasoning_effort":null`},
+		{name: "unsupported", fields: `"reasoning_efforts":[]`, wantEfforts: []string{}},
+		{name: "supported", fields: `"reasoning_efforts":["low","high"],"default_reasoning_effort":"high"`, wantEfforts: []string{"low", "high"}, wantDefault: "high"},
+		{name: "unordered", fields: `"reasoning_efforts":["medium","low"]`, wantErr: `reasoningEfforts[1] "low" must come after "medium"`},
+		{name: "default not listed", fields: `"reasoning_efforts":["low"],"default_reasoning_effort":"high"`, wantErr: `defaultReasoningEffort "high" is not in reasoningEfforts`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			raw := `{"id":"m"`
+			if c.fields != "" {
+				raw += "," + c.fields
+			}
+			raw += "}"
+			var m model
+			if err := json.Unmarshal([]byte(raw), &m); err != nil {
+				t.Fatal(err)
+			}
+			got, err := convertModelMetadata(m)
+			if c.wantErr != "" {
+				if err == nil || err.Error() != c.wantErr {
+					t.Fatalf("err = %v, want %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (got.ReasoningEfforts == nil) != (c.wantEfforts == nil) || (got.ReasoningEfforts != nil && !slices.Equal(*got.ReasoningEfforts, c.wantEfforts)) {
+				t.Fatalf("reasoningEfforts = %v, want %#v", got.ReasoningEfforts, c.wantEfforts)
+			}
+			if c.wantEfforts != nil && *got.ReasoningEfforts == nil {
+				t.Fatalf("reasoningEfforts points to a nil slice, want []")
+			}
+			if (got.DefaultReasoningEffort == nil) != (c.wantDefault == "") || (got.DefaultReasoningEffort != nil && *got.DefaultReasoningEffort != c.wantDefault) {
+				t.Fatalf("defaultReasoningEffort = %v, want %q", got.DefaultReasoningEffort, c.wantDefault)
+			}
+		})
+	}
+}
+
 func TestUnconvertiblePricingIsStillCandidate(t *testing.T) {
-	raw := `{"schema_version":"1.1","providers":[{"id":"test","name":"Test","models":[{"id":"no-price","name":"No Price","aliases":[],"currency":"USD","unit":"per_image","prices":{},"limits":{"context_tokens":4096}}]}]}`
+	raw := `{"schema_version":"1.2","providers":[{"id":"test","name":"Test","models":[{"id":"no-price","name":"No Price","aliases":[],"currency":"USD","unit":"per_image","prices":{},"limits":{"context_tokens":4096}}]}]}`
 	cat, err := parseCatalog([]byte(raw))
 	if err != nil {
 		t.Fatal(err)

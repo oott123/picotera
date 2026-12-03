@@ -10,7 +10,7 @@ import {
 } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { useCurrencyContext } from '@/composables/useCurrencyContext'
-import { formatInputModality } from '@/utils/modelMetadata'
+import { formatInputModality, formatReasoningEfforts } from '@/utils/modelMetadata'
 import { Button, DataTable, MoneyDisplay, SidePanel, StateText, Td, Th, Tr, Icon } from '@/ui'
 
 const props = defineProps<{
@@ -137,7 +137,9 @@ const hasCurrentMetadata = computed(() => {
     m.contextTokens != null ||
     m.maxInputTokens != null ||
     m.maxOutputTokens != null ||
-    !!m.inputModalities?.length
+    !!m.inputModalities?.length ||
+    m.reasoningEfforts != null ||
+    m.defaultReasoningEffort != null
   )
 })
 
@@ -164,6 +166,16 @@ const metadataRows = computed<MetadataRow[]>(() => {
       label: '输入模态',
       current: formatModalities(current.inputModalities),
       target: formatModalities(target?.inputModalities),
+    },
+    {
+      label: '可用推理强度',
+      current: formatReasoningEfforts(current.reasoningEfforts),
+      target: formatReasoningEfforts(target?.reasoningEfforts),
+    },
+    {
+      label: '默认推理强度',
+      current: current.defaultReasoningEffort ?? '—',
+      target: target?.defaultReasoningEffort ?? '—',
     },
   ]
 })
@@ -259,6 +271,10 @@ async function save() {
   if (candidate.maxInputTokens != null) body.maxInputTokens = candidate.maxInputTokens
   if (candidate.maxOutputTokens != null) body.maxOutputTokens = candidate.maxOutputTokens
   if (candidate.inputModalities) body.inputModalities = candidate.inputModalities
+  if (candidate.reasoningEfforts != null) body.reasoningEfforts = candidate.reasoningEfforts
+  if (candidate.defaultReasoningEffort != null) {
+    body.defaultReasoningEffort = candidate.defaultReasoningEffort
+  }
   try {
     await saveMutation.mutateAsync(body)
     props.onSave?.()

@@ -1,11 +1,15 @@
 package server
 
 import (
+	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"picotera/pkg/contract"
 	"picotera/pkg/db"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestEndpointBasePath(t *testing.T) {
@@ -112,4 +116,52 @@ func TestOrderModelEndpoints(t *testing.T) {
 			t.Fatalf("n: got %v, want absent", got["n"])
 		}
 	})
+}
+
+func TestNewModelCatalogEntry(t *testing.T) {
+	cases := []struct {
+		name    string
+		row     db.ListAvailableModelsRow
+		want    []string
+		missing []string
+	}{
+		{
+			name:    "reasoning unknown",
+			row:     db.ListAvailableModelsRow{Name: "m"},
+			missing: []string{`"reasoning_efforts"`, `"default_reasoning_effort"`},
+		},
+		{
+			name:    "reasoning unsupported",
+			row:     db.ListAvailableModelsRow{Name: "m", ReasoningEfforts: []string{}},
+			want:    []string{`"reasoning_efforts":[]`},
+			missing: []string{`"default_reasoning_effort"`},
+		},
+		{
+			name: "reasoning supported",
+			row: db.ListAvailableModelsRow{
+				Name:                   "m",
+				ReasoningEfforts:       []string{"low", "high"},
+				DefaultReasoningEffort: pgtype.Text{String: "high", Valid: true},
+			},
+			want: []string{`"reasoning_efforts":["low","high"]`, `"default_reasoning_effort":"high"`},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out, err := json.Marshal(newModelCatalogEntry(c.row, []string{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, w := range c.want {
+				if !strings.Contains(string(out), w) {
+					t.Errorf("entry %s does not contain %s", out, w)
+				}
+			}
+			for _, m := range c.missing {
+				if strings.Contains(string(out), m) {
+					t.Errorf("entry %s unexpectedly contains %s", out, m)
+				}
+			}
+		})
+	}
 }

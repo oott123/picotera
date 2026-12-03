@@ -652,6 +652,17 @@ components:
           format: int32
           minimum: 1
           type: integer
+        defaultReasoningEffort:
+          enum:
+            - none
+            - instant
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+          type: string
         inputModalities:
           items:
             enum:
@@ -687,6 +698,20 @@ components:
         providerName:
           example: Anthropic
           type: string
+        reasoningEfforts:
+          items:
+            enum:
+              - none
+              - instant
+              - minimal
+              - low
+              - medium
+              - high
+              - xhigh
+              - max
+            type: string
+          type: array
+          uniqueItems: true
         score:
           example: 0
           format: int64
@@ -715,6 +740,17 @@ components:
           format: int32
           minimum: 1
           type: integer
+        defaultReasoningEffort:
+          enum:
+            - none
+            - instant
+            - minimal
+            - low
+            - medium
+            - high
+            - xhigh
+            - max
+          type: string
         disabled:
           type: boolean
         inputModalities:
@@ -742,6 +778,20 @@ components:
           type: string
         pricing:
           $ref: "#/components/schemas/Pricing"
+        reasoningEfforts:
+          items:
+            enum:
+              - none
+              - instant
+              - minimal
+              - low
+              - medium
+              - high
+              - xhigh
+              - max
+            type: string
+          type: array
+          uniqueItems: true
       required:
         - name
         - disabled

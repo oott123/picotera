@@ -446,7 +446,7 @@ picotera.hooks.rewriteProviderModels.tap('only-free', function (ctx, entries) {
 | `endpointType` | `"gateway" \| "unified" \| "fetchModels"` | 路由形态：路径网关、`/api/unified` 统一网关，或「获取模型列表」链路 |
 | `endpoint` | `EndpointSummary \| null` | 当前端点信息 |
 | `requestModel` | `string \| null` | 客户端原始请求的模型名（改写前） |
-| `routedModel` | `ModelSummary \| null` | 最终路由模型：`{ name: string, annotations: Record<string, string>, contextTokens: number \| null, maxInputTokens: number \| null, maxOutputTokens: number \| null, inputModalities: ('text' \| 'image' \| 'pdf' \| 'video' \| 'audio')[] \| null }`，注解为模型层；四个元数据字段取自模型配置，`null` 为未知（模型未配置时全为 `null`） |
+| `routedModel` | `ModelSummary \| null` | 最终路由模型：`{ name: string, annotations: Record<string, string>, contextTokens: number \| null, maxInputTokens: number \| null, maxOutputTokens: number \| null, inputModalities: ('text' \| 'image' \| 'pdf' \| 'video' \| 'audio')[] \| null, reasoningEfforts: ('none' \| 'instant' \| 'minimal' \| 'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max')[] \| null, defaultReasoningEffort: 'none' \| … \| 'max' \| null }`，注解为模型层；六个元数据字段取自模型配置，`null` 为未知（模型未配置时全为 `null`），`reasoningEfforts` 为 `[]` 表示模型不支持推理强度 |
 | `request` | `RequestShape \| null` | 客户端入站请求 |
 | `apiKey` | `ApiKeySummary \| null` | 本次请求使用的 API key |
 | `user` | `UserSummary \| null` | API key 的属主用户 |

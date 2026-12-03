@@ -1454,6 +1454,8 @@ export interface components {
         ModelMetadataMatchCandidate: {
             /** Format: int32 */
             contextTokens?: number;
+            /** @enum {string} */
+            defaultReasoningEffort?: "none" | "instant" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
             inputModalities?: ("text" | "image" | "pdf" | "video" | "audio")[] | null;
             /** Format: int32 */
             maxInputTokens?: number;
@@ -1468,6 +1470,7 @@ export interface components {
             providerId: string;
             /** @example Anthropic */
             providerName: string;
+            reasoningEfforts?: ("none" | "instant" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
             /**
              * Format: int64
              * @example 0
@@ -1486,6 +1489,8 @@ export interface components {
             };
             /** Format: int32 */
             contextTokens?: number;
+            /** @enum {string} */
+            defaultReasoningEffort?: "none" | "instant" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
             disabled: boolean;
             inputModalities?: ("text" | "image" | "pdf" | "video" | "audio")[] | null;
             /** Format: int32 */
@@ -1494,6 +1499,7 @@ export interface components {
             maxOutputTokens?: number;
             name: string;
             pricing?: components["schemas"]["Pricing"];
+            reasoningEfforts?: ("none" | "instant" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max")[];
         };
         OverviewBreakdownRowView: {
             /** Format: int32 */

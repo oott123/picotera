@@ -43,6 +43,12 @@ test("accepts a null base_path", () => {
   assert.equal(parseCatalog(doc).endpoints[0]!.base_path, null);
 });
 
+test("accepts empty reasoning_efforts", () => {
+  const doc = validDocument();
+  doc.data[0].reasoning_efforts = [];
+  assert.deepEqual(parseCatalog(doc).data[0]!.reasoning_efforts, []);
+});
+
 const invalid: [string, (doc: any) => void, RegExp][] = [
   ["wrong object tag", (doc) => Object.assign(doc, { object: "dict" }), /catalog\.object/],
   ["missing data", (doc) => delete doc.data, /catalog\.data must be an array/],
@@ -50,6 +56,9 @@ const invalid: [string, (doc: any) => void, RegExp][] = [
   ["string context_tokens", (doc) => (doc.data[0].context_tokens = "200000"), /context_tokens must be a positive integer/],
   ["fractional max_output_tokens", (doc) => (doc.data[0].max_output_tokens = 1.5), /max_output_tokens must be a positive integer/],
   ["non-string modality", (doc) => (doc.data[0].input_modalities = [1]), /input_modalities\[0\] must be a string/],
+  ["non-array reasoning_efforts", (doc) => (doc.data[0].reasoning_efforts = "low"), /catalog\.data\[0\]\.reasoning_efforts must be an array/],
+  ["empty reasoning effort", (doc) => (doc.data[0].reasoning_efforts = ["low", ""]), /catalog\.data\[0\]\.reasoning_efforts\[1\] must not be empty/],
+  ["non-string reasoning effort", (doc) => (doc.data[0].reasoning_efforts = [1]), /catalog\.data\[0\]\.reasoning_efforts\[0\] must be a string/],
   ["missing tier field", (doc) => delete doc.data[0].pricing.tiers[0].cache_write_1h, /tiers\[0\]\.cache_write_1h/],
   ["first tier above 0", (doc) => (doc.data[0].pricing.tiers[0].min_input_tokens = 1), /tiers\[0\]\.min_input_tokens must be 0/],
   ["tiers out of order", (doc) => (doc.data[0].pricing.tiers[1].min_input_tokens = 0), /tiers\[1\]\.min_input_tokens/],

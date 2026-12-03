@@ -14,13 +14,17 @@ type EndpointSummary struct {
 	EndpointType        int32  `json:"endpointType"`
 }
 
-// ModelMetadata is the routed model's configured limits and modalities; null
-// is unknown.
+// ModelMetadata is the routed model's configured limits, modalities and
+// reasoning efforts; null is unknown.
 type ModelMetadata struct {
 	ContextTokens   *int32   `json:"contextTokens"`
 	MaxInputTokens  *int32   `json:"maxInputTokens"`
 	MaxOutputTokens *int32   `json:"maxOutputTokens"`
 	InputModalities []string `json:"inputModalities"`
+	// ReasoningEfforts is null when unknown and [] when the model takes no
+	// reasoning effort.
+	ReasoningEfforts       []string `json:"reasoningEfforts"`
+	DefaultReasoningEffort *string  `json:"defaultReasoningEffort"`
 }
 
 // ModelSummary is the JS-visible projection of the routed model (ctx.routedModel).

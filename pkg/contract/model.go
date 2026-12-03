@@ -114,11 +114,13 @@ func ToModelView(model *db.Model) (*ModelView, error) {
 		Name:     model.Name,
 		Disabled: model.Disabled,
 		ModelMetadata: ModelMetadata{
-			Pricing:         pricing,
-			ContextTokens:   int4ToPtr(model.ContextTokens),
-			MaxInputTokens:  int4ToPtr(model.MaxInputTokens),
-			MaxOutputTokens: int4ToPtr(model.MaxOutputTokens),
-			InputModalities: model.InputModalities,
+			Pricing:                pricing,
+			ContextTokens:          int4ToPtr(model.ContextTokens),
+			MaxInputTokens:         int4ToPtr(model.MaxInputTokens),
+			MaxOutputTokens:        int4ToPtr(model.MaxOutputTokens),
+			InputModalities:        model.InputModalities,
+			ReasoningEfforts:       sliceToPtr(model.ReasoningEfforts),
+			DefaultReasoningEffort: textToPtr(model.DefaultReasoningEffort),
 		},
 		Annotations: anno,
 	}, nil
@@ -142,14 +144,16 @@ func FromModelView(view *ModelView) (*db.UpsertModelParams, error) {
 		return nil, err
 	}
 	return &db.UpsertModelParams{
-		Name:            view.Name,
-		Disabled:        view.Disabled,
-		Pricing:         pricingBytes,
-		Annotations:     annoBytes,
-		ContextTokens:   ptrToInt4(view.ContextTokens),
-		MaxInputTokens:  ptrToInt4(view.MaxInputTokens),
-		MaxOutputTokens: ptrToInt4(view.MaxOutputTokens),
-		InputModalities: view.InputModalities,
+		Name:                   view.Name,
+		Disabled:               view.Disabled,
+		Pricing:                pricingBytes,
+		Annotations:            annoBytes,
+		ContextTokens:          ptrToInt4(view.ContextTokens),
+		MaxInputTokens:         ptrToInt4(view.MaxInputTokens),
+		MaxOutputTokens:        ptrToInt4(view.MaxOutputTokens),
+		InputModalities:        view.InputModalities,
+		ReasoningEfforts:       ptrToSlice(view.ReasoningEfforts),
+		DefaultReasoningEffort: ptrToText(view.DefaultReasoningEffort),
 	}, nil
 }
 
@@ -166,4 +170,34 @@ func ptrToInt4(v *int32) pgtype.Int4 {
 		return pgtype.Int4{}
 	}
 	return pgtype.Int4{Int32: *v, Valid: true}
+}
+
+// sliceToPtr keeps nil (SQL NULL, unknown) apart from an empty slice ('{}').
+func sliceToPtr(v []string) *[]string {
+	if v == nil {
+		return nil
+	}
+	return &v
+}
+
+func ptrToSlice(v *[]string) []string {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
+func textToPtr(v pgtype.Text) *string {
+	if !v.Valid {
+		return nil
+	}
+	x := v.String
+	return &x
+}
+
+func ptrToText(v *string) pgtype.Text {
+	if v == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *v, Valid: true}
 }

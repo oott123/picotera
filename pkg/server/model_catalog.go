@@ -29,13 +29,16 @@ type modelCatalog struct {
 // modelCatalogEntry's metadata keys follow the catalog's naming; an unknown one
 // is omitted.
 type modelCatalogEntry struct {
-	ID              string               `json:"id"`
-	Object          string               `json:"object"`
-	ContextTokens   *int32               `json:"context_tokens,omitempty"`
-	MaxInputTokens  *int32               `json:"max_input_tokens,omitempty"`
-	MaxOutputTokens *int32               `json:"max_output_tokens,omitempty"`
-	InputModalities []string             `json:"input_modalities,omitempty"`
-	Pricing         *modelCatalogPricing `json:"pricing,omitempty"`
+	ID              string   `json:"id"`
+	Object          string   `json:"object"`
+	ContextTokens   *int32   `json:"context_tokens,omitempty"`
+	MaxInputTokens  *int32   `json:"max_input_tokens,omitempty"`
+	MaxOutputTokens *int32   `json:"max_output_tokens,omitempty"`
+	InputModalities []string `json:"input_modalities,omitempty"`
+	// ReasoningEfforts keeps [] (no reasoning effort) apart from unknown.
+	ReasoningEfforts       *[]string            `json:"reasoning_efforts,omitempty"`
+	DefaultReasoningEffort *string              `json:"default_reasoning_effort,omitempty"`
+	Pricing                *modelCatalogPricing `json:"pricing,omitempty"`
 	// Endpoints lists the paths serving this model in gateway candidate order
 	// (see orderModelEndpoints).
 	Endpoints []string `json:"endpoints"`
@@ -137,15 +140,7 @@ func buildModelCatalog(ctx context.Context, q db.Querier) (*modelCatalog, error)
 		for _, p := range paths {
 			referenced[p] = true
 		}
-		entry := modelCatalogEntry{
-			ID:              m.Name,
-			Object:          "model",
-			ContextTokens:   pgInt4ToPtr(m.ContextTokens),
-			MaxInputTokens:  pgInt4ToPtr(m.MaxInputTokens),
-			MaxOutputTokens: pgInt4ToPtr(m.MaxOutputTokens),
-			InputModalities: m.InputModalities,
-			Endpoints:       paths,
-		}
+		entry := newModelCatalogEntry(m, paths)
 		if pricing != nil {
 			entry.Pricing = toCatalogPricing(pricing)
 			currencies[pricing.Currency] = true
@@ -178,6 +173,24 @@ func buildModelCatalog(ctx context.Context, q db.Querier) (*modelCatalog, error)
 		catalog.ExchangeRates[view.Code] = view.UnitsPerUsd
 	}
 	return catalog, nil
+}
+
+// newModelCatalogEntry builds a model's entry without its pricing.
+func newModelCatalogEntry(m db.ListAvailableModelsRow, paths []string) modelCatalogEntry {
+	entry := modelCatalogEntry{
+		ID:                     m.Name,
+		Object:                 "model",
+		ContextTokens:          pgInt4ToPtr(m.ContextTokens),
+		MaxInputTokens:         pgInt4ToPtr(m.MaxInputTokens),
+		MaxOutputTokens:        pgInt4ToPtr(m.MaxOutputTokens),
+		InputModalities:        m.InputModalities,
+		DefaultReasoningEffort: pgTextToPtr(m.DefaultReasoningEffort),
+		Endpoints:              paths,
+	}
+	if m.ReasoningEfforts != nil {
+		entry.ReasoningEfforts = &m.ReasoningEfforts
+	}
+	return entry
 }
 
 func toCatalogPricing(p *contract.Pricing) *modelCatalogPricing {
