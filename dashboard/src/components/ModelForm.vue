@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { SidePanel, Button, Input, Field, SegmentedControl, Select } from '@/ui'
+import { SidePanel, Button, Input, Field, Select } from '@/ui'
 import PricingEditor from '@/components/PricingEditor.vue'
 import AnnotationsEditor from '@/components/AnnotationsEditor.vue'
 import type { InputModality, ModelView, Pricing, ReasoningEffort } from '@/api'
@@ -17,12 +17,13 @@ const props = defineProps<{
 }>()
 const queryClient = useQueryClient()
 
-type ReasoningMode = 'unknown' | 'unsupported' | 'supported'
+// 未知 and 不支持 exclude each other and every effort; with nothing checked,
+// 未知 is.
+type ReasoningState = 'unknown' | 'unsupported'
 
-const reasoningModeOptions: { value: ReasoningMode; label: string }[] = [
+const reasoningStateOptions: { value: ReasoningState; label: string }[] = [
   { value: 'unknown', label: '未知' },
   { value: 'unsupported', label: '不支持' },
-  { value: 'supported', label: '支持' },
 ]
 
 const initialEfforts = props.model?.reasoningEfforts
@@ -36,11 +37,11 @@ const form = ref({
   maxInputTokens: props.model?.maxInputTokens?.toString() ?? '',
   maxOutputTokens: props.model?.maxOutputTokens?.toString() ?? '',
   inputModalities: [...(props.model?.inputModalities ?? [])] as InputModality[],
-  reasoningMode: (initialEfforts == null
+  reasoningState: (initialEfforts == null
     ? 'unknown'
     : initialEfforts.length === 0
       ? 'unsupported'
-      : 'supported') as ReasoningMode,
+      : null) as ReasoningState | null,
   reasoningEfforts: [...(initialEfforts ?? [])] as ReasoningEffort[],
   defaultReasoningEffort: (props.model?.defaultReasoningEffort ?? '') as ReasoningEffort | '',
   annotations: { ...props.model?.annotations } as Record<string, string>,
@@ -58,6 +59,17 @@ function parseTokenLimit(raw: string): number | undefined | null {
   if (!/^[1-9]\d*$/.test(raw)) return null
   const n = Number(raw)
   return n <= 2147483647 ? n : null
+}
+
+function toggleReasoningState(state: ReasoningState, checked: boolean) {
+  form.value.reasoningState = checked ? state : 'unknown'
+  form.value.reasoningEfforts = []
+}
+
+function toggleReasoningEffort(effort: ReasoningEffort, checked: boolean) {
+  const efforts = form.value.reasoningEfforts.filter((e) => e !== effort)
+  form.value.reasoningEfforts = checked ? [...efforts, effort] : efforts
+  form.value.reasoningState = form.value.reasoningEfforts.length ? null : 'unknown'
 }
 
 // Only the checked efforts can be the default, in effort order.
@@ -95,13 +107,9 @@ async function submit() {
     .map((o) => o.value)
     .filter((m) => form.value.inputModalities.includes(m))
   if (modalities.length) body.inputModalities = modalities
-  if (form.value.reasoningMode === 'unsupported') body.reasoningEfforts = []
-  if (form.value.reasoningMode === 'supported') {
+  if (form.value.reasoningState === 'unsupported') body.reasoningEfforts = []
+  if (form.value.reasoningState === null) {
     const efforts = reasoningEffortOptions.filter((e) => form.value.reasoningEfforts.includes(e))
-    if (!efforts.length) {
-      error.value = '请至少勾选一个推理强度档位'
-      return
-    }
     const def = form.value.defaultReasoningEffort
     if (def !== '' && !efforts.includes(def)) {
       error.value = '默认推理强度必须是已勾选的档位'
@@ -161,26 +169,38 @@ async function submit() {
         </div>
       </Field>
       <Field label="推理强度" as="div">
-        <div class="flex flex-col gap-2">
-          <SegmentedControl v-model="form.reasoningMode" :options="reasoningModeOptions" />
-          <div v-if="form.reasoningMode === 'supported'" class="flex flex-wrap gap-x-4 gap-y-2">
-            <label
-              v-for="effort in reasoningEffortOptions"
-              :key="effort"
-              class="inline-flex items-center gap-2 text-sm cursor-pointer"
-            >
-              <input
-                v-model="form.reasoningEfforts"
-                type="checkbox"
-                :value="effort"
-                class="cursor-pointer"
-              />
-              <span class="font-mono">{{ effort }}</span>
-            </label>
-          </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-2">
+          <label
+            v-for="option in reasoningStateOptions"
+            :key="option.value"
+            class="inline-flex items-center gap-2 text-sm cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              :checked="form.reasoningState === option.value"
+              class="cursor-pointer"
+              @change="
+                toggleReasoningState(option.value, ($event.target as HTMLInputElement).checked)
+              "
+            />
+            <span>{{ option.label }}</span>
+          </label>
+          <label
+            v-for="effort in reasoningEffortOptions"
+            :key="effort"
+            class="inline-flex items-center gap-2 text-sm cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              :checked="form.reasoningEfforts.includes(effort)"
+              class="cursor-pointer"
+              @change="toggleReasoningEffort(effort, ($event.target as HTMLInputElement).checked)"
+            />
+            <span class="font-mono">{{ effort }}</span>
+          </label>
         </div>
       </Field>
-      <Field v-if="form.reasoningMode === 'supported'" label="默认推理强度" as="div">
+      <Field v-if="form.reasoningEfforts.length" label="默认推理强度" as="div">
         <Select
           v-model="form.defaultReasoningEffort"
           class="w-full"

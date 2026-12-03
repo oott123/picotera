@@ -55,7 +55,7 @@
 
 1. `dashboard/src/api/index.ts`：导出 `ReasoningEffort`。
 2. `dashboard/src/utils/modelMetadata.ts`：新增 `reasoningEffortOptions`、`formatReasoningEfforts`（`design.md`「数据层」）。
-3. `dashboard/src/components/ModelForm.vue`：按 `design.md`「ModelForm.vue」实现推理强度三态、档位复选框、默认推理强度下拉与提交校验；`SegmentedControl`、`Select` 从 `@/ui` 引入。
+3. `dashboard/src/components/ModelForm.vue`：按 `design.md`「ModelForm.vue」实现推理强度复选框（「未知」「不支持」与档位互斥清除）、默认推理强度下拉与提交校验；`Select` 从 `@/ui` 引入。
 4. `dashboard/src/components/ModelMetadataMatchPanel.vue`：元数据对比表追加两行，`hasCurrentMetadata` 与 `save()` 补上两个字段（`design.md`「ModelMetadataMatchPanel.vue」）。
 5. `pnpm --dir dashboard lint`、`pnpm --dir dashboard type-check`、`pnpm --dir dashboard format`。
 

@@ -143,14 +143,14 @@ DefaultReasoningEffort *string   `json:"default_reasoning_effort,omitempty"`
 
 「输入模态」之后新增：
 
-- 「推理强度」：一个 `SegmentedControl`，选项为「未知」「不支持」「支持」。选「支持」时下方出现八个档位复选框（文案为档位原值，等宽字体）。
-- 「默认推理强度」：仅在「支持」时显示，`Select`，选项为「未知」（值 `''`）加当前勾选的档位（按档位顺序），`searchable` 关闭。
-- 表单状态：`reasoningMode: 'unknown' | 'unsupported' | 'supported'`、`reasoningEfforts: ReasoningEffort[]`、`defaultReasoningEffort: ReasoningEffort | ''`。初始值由模型推出：`reasoningEfforts` 缺失为 `unknown`，`[]` 为 `unsupported`，否则为 `supported` 并带出列表与默认值。
+- 「推理强度」：一排复选框，依次为「未知」「不支持」和八个档位（档位文案为原值，等宽字体）。勾选「未知」或「不支持」时清除其余所有框；勾选任一档位时清除「未知」「不支持」。任何操作后若所有框都未勾选，自动勾上「未知」。
+- 「默认推理强度」：至少勾选一个档位时显示，`Select`，选项为「未知」（值 `''`）加当前勾选的档位（按档位顺序），`searchable` 关闭。
+- 表单状态：`reasoningState: 'unknown' | 'unsupported' | null`、`reasoningEfforts: ReasoningEffort[]`、`defaultReasoningEffort: ReasoningEffort | ''`。初始值由模型推出：`reasoningEfforts` 缺失为 `unknown`，`[]` 为 `unsupported`，否则为 `null` 并带出列表与默认值。
 - 提交：
   - `unknown`：两个字段都不放进请求体。
   - `unsupported`：`reasoningEfforts: []`，不带默认值。
-  - `supported`：按 `reasoningEffortOptions` 顺序输出勾选的档位；一个都没勾选时显示「请至少勾选一个推理强度档位」并中止；默认值非空且不在勾选项中时显示「默认推理强度必须是已勾选的档位」并中止；默认值为空串时不带该字段。
-- 切换模式、取消勾选都不自动改动其他字段，不一致在提交时报错。
+  - `null`：按 `reasoningEffortOptions` 顺序输出勾选的档位；默认值非空且不在勾选项中时显示「默认推理强度必须是已勾选的档位」并中止；默认值为空串时不带该字段。
+- 互斥清除只作用于复选框；取消勾选档位不改动默认值，不一致在提交时报错。
 
 ### `ModelMetadataMatchPanel.vue`
 
