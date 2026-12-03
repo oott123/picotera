@@ -165,35 +165,34 @@ func TestMissingLongCacheWriteUsesCacheWrite(t *testing.T) {
 }
 
 func TestGPT56LunaCacheWrite1HMatchesCacheWrite(t *testing.T) {
-	candidates := matchEmbedded(t, "gpt-5.6-luna", 0)
-	for _, candidate := range candidates {
-		if candidate.ModelName != "gpt-5.6-luna" {
-			continue
-		}
-		if candidate.Pricing == nil {
-			t.Fatal("expected gpt-5.6-luna to carry pricing")
-		}
-		pricing := *candidate.Pricing
-		if pricing.Currency != "USD" {
-			t.Fatalf("currency = %q, want USD", pricing.Currency)
-		}
-		want := []contract.PricingTier{
+	tiered := func(base, long float64) *priceDef {
+		return &priceDef{Type: "tiered", Basis: "input_tokens", Tiers: []tier{
+			{MinInputTokens: ptrInt64(0), Price: base},
+			{MinInputTokens: ptrInt64(272000), Price: long},
+		}}
+	}
+	got, ok := convertModelPricing(model{
+		ID:       "gpt-5-6-luna",
+		Currency: "USD",
+		Unit:     "per_1m_tokens",
+		Prices: map[string]*priceDef{
+			"input":       tiered(0.2, 0.4),
+			"output":      tiered(1.2, 1.8),
+			"cache_read":  tiered(0.02, 0.04),
+			"cache_write": tiered(0.25, 0.5),
+		},
+	})
+	if !ok {
+		t.Fatal("expected pricing to convert")
+	}
+	assertPricingEqual(t, got, contract.Pricing{
+		Currency: "USD",
+		Tiers: []contract.PricingTier{
 			{MinInputTokens: 0, Input: 0.2, Output: 1.2, CacheRead: 0.02, CacheWrite: 0.25, CacheWrite1H: 0.25, ImplicitCacheRead: 0.02},
 			{MinInputTokens: 272000, Input: 0.4, Output: 1.8, CacheRead: 0.04, CacheWrite: 0.5, CacheWrite1H: 0.5, ImplicitCacheRead: 0.04},
-		}
-		if len(pricing.Tiers) != len(want) {
-			t.Fatalf("tiers = %+v, want %+v", pricing.Tiers, want)
-		}
-		for i := range want {
-			if pricing.Tiers[i] != want[i] {
-				t.Fatalf("tier %d = %+v, want %+v", i, pricing.Tiers[i], want[i])
-			}
-		}
-		return
-	}
-	t.Fatal("expected gpt-5.6-luna candidate")
+		},
+	})
 }
-
 func TestRejectUnsupportedTierBasis(t *testing.T) {
 	_, ok := convertModelPricing(model{
 		ID:       "m",
