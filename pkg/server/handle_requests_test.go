@@ -14,12 +14,12 @@ import (
 
 func TestParseTimeWindow(t *testing.T) {
 	tests := []struct {
-		name        string
-		startAt     string
-		endAt       string
-		wantStart   *time.Time
-		wantEnd     *time.Time
-		wantErrSub  string
+		name       string
+		startAt    string
+		endAt      string
+		wantStart  *time.Time
+		wantEnd    *time.Time
+		wantErrSub string
 	}{
 		{
 			name:      "empty",

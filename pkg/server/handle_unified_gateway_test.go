@@ -356,7 +356,7 @@ func TestCodexUnifiedRoute(t *testing.T) {
 // (there is no Gemini variant to choose).
 func TestCandidateEndpointTypesPassthrough(t *testing.T) {
 	cases := map[string]int32{
-		"/api/unified/v1/embeddings": contract.EndpointType_OpenAIEmbedding,
+		"/api/unified/v1/embeddings":            contract.EndpointType_OpenAIEmbedding,
 		"/api/unified/v1/messages/count_tokens": contract.EndpointType_AnthropicCountTokens,
 	}
 	for path, wantType := range cases {

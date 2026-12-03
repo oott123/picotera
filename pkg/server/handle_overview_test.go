@@ -102,12 +102,12 @@ func TestOverviewAutoBucket(t *testing.T) {
 		span time.Duration
 		want time.Duration
 	}{
-		{24 * time.Hour, time.Hour},        // 1d preset
-		{36 * time.Hour, time.Hour},        // boundary
-		{36*time.Hour + 1, 4 * time.Hour},  // just over 36h
-		{7 * 24 * time.Hour, 4 * time.Hour}, // 7d preset
-		{8 * 24 * time.Hour, 4 * time.Hour}, // boundary
-		{8*24*time.Hour + 1, 8 * time.Hour}, // just over 8d
+		{24 * time.Hour, time.Hour},          // 1d preset
+		{36 * time.Hour, time.Hour},          // boundary
+		{36*time.Hour + 1, 4 * time.Hour},    // just over 36h
+		{7 * 24 * time.Hour, 4 * time.Hour},  // 7d preset
+		{8 * 24 * time.Hour, 4 * time.Hour},  // boundary
+		{8*24*time.Hour + 1, 8 * time.Hour},  // just over 8d
 		{30 * 24 * time.Hour, 8 * time.Hour}, // 1m preset
 	}
 	for _, tc := range cases {
@@ -120,18 +120,18 @@ func TestOverviewAutoBucket(t *testing.T) {
 
 func TestOverviewSeriesBucketIntervalFor(t *testing.T) {
 	cases := []struct {
-		bucket string
-		span   time.Duration
-		want   time.Duration
+		bucket  string
+		span    time.Duration
+		want    time.Duration
 		wantErr bool
 	}{
 		{"auto", 24 * time.Hour, time.Hour, false},
 		{"auto", 7 * 24 * time.Hour, 4 * time.Hour, false},
 		{"auto", 30 * 24 * time.Hour, 8 * time.Hour, false},
 		{"10m", 24 * time.Hour, 10 * time.Minute, false},
-		{"10m", 7 * 24 * time.Hour, 10 * time.Minute, false},      // exactly 7d allowed
-		{"10m", 30 * 24 * time.Hour, 0, true},                     // 1m span rejected
-		{"10m", 7*24*time.Hour + 1, 0, true},                      // just over 7d rejected
+		{"10m", 7 * 24 * time.Hour, 10 * time.Minute, false}, // exactly 7d allowed
+		{"10m", 30 * 24 * time.Hour, 0, true},                // 1m span rejected
+		{"10m", 7*24*time.Hour + 1, 0, true},                 // just over 7d rejected
 		{"1h", 30 * 24 * time.Hour, time.Hour, false},
 		{"6h", 30 * 24 * time.Hour, 6 * time.Hour, false},
 		{"12h", 30 * 24 * time.Hour, 12 * time.Hour, false},

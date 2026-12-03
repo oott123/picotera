@@ -48,7 +48,7 @@ func (r *streamingResponseRecorder) Write(p []byte) (int, error) {
 func (r *streamingResponseRecorder) Flush() {}
 
 func (r *streamingResponseRecorder) Reader() *io.PipeReader { return r.pr }
-func (r *streamingResponseRecorder) StatusCode() int         { return r.code }
+func (r *streamingResponseRecorder) StatusCode() int        { return r.code }
 func (r *streamingResponseRecorder) StatusReady() <-chan struct{} {
 	return r.statusReady
 }

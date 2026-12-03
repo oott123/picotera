@@ -129,4 +129,3 @@ func (r *RedisStore) Del(ctx context.Context, key string) error {
 func (r *RedisStore) Close() error {
 	return r.client.Close()
 }
-

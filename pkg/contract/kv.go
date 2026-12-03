@@ -35,7 +35,7 @@ type KvMutateBody struct {
 }
 
 type UpsertKvEntryRequest struct {
-	Key  string     `path:"key"`
+	Key  string `path:"key"`
 	Body KvMutateBody
 }
 
