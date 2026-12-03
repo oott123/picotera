@@ -1,0 +1,34 @@
+{
+  "name": "pi-picotera",
+  "version": "0.1.0",
+  "description": "pi provider for PicoTera LLM gateways",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "homepage": "https://github.com/oott123/picotera/blob/master/docs/pi-provider.md",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "CHANGELOG.md"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "^1.7.0",
+    "@earendil-works/pi-coding-agent": "^1.7.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

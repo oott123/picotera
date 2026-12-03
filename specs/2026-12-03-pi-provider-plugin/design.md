@@ -24,8 +24,8 @@ picotera 的模型元数据字段、数据库结构、管理 API 和前端都不
 组装规则：
 
 - 模型条目的元数据字段与现在相同；`pricing` 由 `contract.PricingFromJSONB` 解码，解码失败返回 500。
-- 模型条目的 `endpoints`：对同一 `(模型, 端点路径)` 取得分最高的 provider（得分 = `entry_priority + provider_priority`，同分取 provider id 较小者，与 `compareCandidateOrder` 一致），再把端点路径排序：
-  1. 按该 provider 的得分降序，同分按 provider id 升序（即 `compareCandidateOrder`）；
+- 模型条目的 `endpoints`：对同一 `(模型, 端点路径)` 取得分最高的 provider（得分 = `entry_priority + provider_priority`，同分取 provider id 较大者，与 `compareCandidateOrder` 一致），再把端点路径排序：
+  1. 按该 provider 的得分降序，同分按 provider id 降序（即 `compareCandidateOrder`）；
   2. 再按端点类型排序：anthropicMessages、openaiResponses、openaiChatCompletions、geminiStreamGenerateContent、geminiGenerateContent、其他类型；
   3. 最后按路径升序。
 

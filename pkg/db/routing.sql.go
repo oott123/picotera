@@ -487,8 +487,69 @@ func (q *Queries) InsertRequest(ctx context.Context, arg InsertRequestParams) (p
 	return created_at, err
 }
 
+const listAvailableModelRoutes = `-- name: ListAvailableModelRoutes :many
+SELECT
+  m.name AS model_name,
+  p.id AS provider_id,
+  pe.endpoint_path,
+  COALESCE((elem ->> 'priority')::int, 0)::int AS entry_priority,
+  p.priority AS provider_priority
+FROM provider AS p
+JOIN provider_endpoint AS pe ON pe.provider_id = p.id
+CROSS JOIN LATERAL jsonb_array_elements(p.provider_models) AS elem
+JOIN model AS m ON m.name = elem ->> 'model'
+WHERE m.disabled = FALSE
+  AND p.disabled = FALSE
+  AND COALESCE((elem ->> 'disabled')::boolean, false) = false
+  AND pe.upstream_url <> ''
+  AND p.credentials <> ''
+  AND (
+    elem -> 'endpoints' IS NULL
+    OR jsonb_typeof(elem -> 'endpoints') <> 'array'
+    OR jsonb_array_length(elem -> 'endpoints') = 0
+    OR elem -> 'endpoints' @> to_jsonb(ARRAY[pe.endpoint_path])
+  )
+`
+
+type ListAvailableModelRoutesRow struct {
+	ModelName        string `json:"modelName"`
+	ProviderID       int32  `json:"providerId"`
+	EndpointPath     string `json:"endpointPath"`
+	EntryPriority    int32  `json:"entryPriority"`
+	ProviderPriority int32  `json:"providerPriority"`
+}
+
+// One row per (model, provider, endpoint path) that could serve the model,
+// under the same availability rules as ListAvailableModels. Feeds the model
+// catalog's per-model endpoint list.
+func (q *Queries) ListAvailableModelRoutes(ctx context.Context) ([]ListAvailableModelRoutesRow, error) {
+	rows, err := q.db.Query(ctx, listAvailableModelRoutes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAvailableModelRoutesRow
+	for rows.Next() {
+		var i ListAvailableModelRoutesRow
+		if err := rows.Scan(
+			&i.ModelName,
+			&i.ProviderID,
+			&i.EndpointPath,
+			&i.EntryPriority,
+			&i.ProviderPriority,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAvailableModels = `-- name: ListAvailableModels :many
-SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.pricing
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (
@@ -518,6 +579,7 @@ type ListAvailableModelsRow struct {
 	MaxInputTokens  pgtype.Int4 `json:"maxInputTokens"`
 	MaxOutputTokens pgtype.Int4 `json:"maxOutputTokens"`
 	InputModalities []string    `json:"inputModalities"`
+	Pricing         []byte      `json:"pricing"`
 }
 
 func (q *Queries) ListAvailableModels(ctx context.Context) ([]ListAvailableModelsRow, error) {
@@ -535,6 +597,7 @@ func (q *Queries) ListAvailableModels(ctx context.Context) ([]ListAvailableModel
 			&i.MaxInputTokens,
 			&i.MaxOutputTokens,
 			&i.InputModalities,
+			&i.Pricing,
 		); err != nil {
 			return nil, err
 		}

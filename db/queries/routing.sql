@@ -2,7 +2,7 @@
 SELECT * FROM endpoint WHERE path = $1 LIMIT 1;
 
 -- name: ListAvailableModels :many
-SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities
+SELECT m.name, m.context_tokens, m.max_input_tokens, m.max_output_tokens, m.input_modalities, m.pricing
 FROM model AS m
 WHERE m.disabled = FALSE
   AND EXISTS (
@@ -24,6 +24,32 @@ WHERE m.disabled = FALSE
       )
   )
 ORDER BY m.name;
+
+-- name: ListAvailableModelRoutes :many
+-- One row per (model, provider, endpoint path) that could serve the model,
+-- under the same availability rules as ListAvailableModels. Feeds the model
+-- catalog's per-model endpoint list.
+SELECT
+  m.name AS model_name,
+  p.id AS provider_id,
+  pe.endpoint_path,
+  COALESCE((elem ->> 'priority')::int, 0)::int AS entry_priority,
+  p.priority AS provider_priority
+FROM provider AS p
+JOIN provider_endpoint AS pe ON pe.provider_id = p.id
+CROSS JOIN LATERAL jsonb_array_elements(p.provider_models) AS elem
+JOIN model AS m ON m.name = elem ->> 'model'
+WHERE m.disabled = FALSE
+  AND p.disabled = FALSE
+  AND COALESCE((elem ->> 'disabled')::boolean, false) = false
+  AND pe.upstream_url <> ''
+  AND p.credentials <> ''
+  AND (
+    elem -> 'endpoints' IS NULL
+    OR jsonb_typeof(elem -> 'endpoints') <> 'array'
+    OR jsonb_array_length(elem -> 'endpoints') = 0
+    OR elem -> 'endpoints' @> to_jsonb(ARRAY[pe.endpoint_path])
+  );
 
 -- name: GetProvidersByEndpointAndModel :many
 SELECT

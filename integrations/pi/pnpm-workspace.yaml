@@ -1,0 +1,7 @@
+# An empty package list makes this directory its own pnpm root, independent of
+# the repository's dashboard workspace.
+packages: []
+
+# protobufjs's postinstall only checks for its deprecated bundled CLI.
+allowBuilds:
+  protobufjs: false

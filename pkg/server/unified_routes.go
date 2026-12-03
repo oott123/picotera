@@ -43,6 +43,10 @@ var unifiedRoutes = []unifiedRoute{
 	{Path: "/api/unified/v1/messages/count_tokens", Name: "Unified Anthropic Count Tokens", Format: llmbridge.FormatUnknown, SourceType: contract.EndpointType_AnthropicCountTokens},
 }
 
+// unifiedModelsPath serves the model catalog (model_catalog.go). It is not a
+// generation route, so it stays out of unifiedRoutes and records no request row.
+const unifiedModelsPath = "/api/unified/v1/models"
+
 type unifiedRoute struct {
 	// Path is the registered chi route pattern, and also what the meta row
 	// records as endpoint_path. For the codex mount it is the normalized

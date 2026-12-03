@@ -440,6 +440,8 @@ func (s *Server) registerEndpoints() {
 			r.Post(pattern, codex)
 			r.Options(pattern, codex)
 		}
+		r.Get(unifiedModelsPath, s.handleUnifiedModels)
+		r.Options(unifiedModelsPath, s.handleUnifiedModels)
 	})
 
 	// Short-circuit test route: forwards a caller-supplied body straight to a

@@ -111,6 +111,10 @@ type Querier interface {
 	ListAdminOverviewSpeedDistributionSeries(ctx context.Context, arg ListAdminOverviewSpeedDistributionSeriesParams) ([]ListAdminOverviewSpeedDistributionSeriesRow, error)
 	ListAdminOverviewTraceCountsByDimension(ctx context.Context, arg ListAdminOverviewTraceCountsByDimensionParams) ([]ListAdminOverviewTraceCountsByDimensionRow, error)
 	ListApiKeys(ctx context.Context, userID int64) ([]ApiKey, error)
+	// One row per (model, provider, endpoint path) that could serve the model,
+	// under the same availability rules as ListAvailableModels. Feeds the model
+	// catalog's per-model endpoint list.
+	ListAvailableModelRoutes(ctx context.Context) ([]ListAvailableModelRoutesRow, error)
 	ListAvailableModels(ctx context.Context) ([]ListAvailableModelsRow, error)
 	ListEnabledScriptFrontends(ctx context.Context) ([]ListEnabledScriptFrontendsRow, error)
 	ListEnabledScripts(ctx context.Context) ([]Script, error)
