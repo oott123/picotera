@@ -4596,6 +4596,43 @@
             "max"
           ],
           "default_reasoning_effort": "max"
+        },
+        {
+          "id": "minimax-m4",
+          "name": "MiniMax-M4",
+          "aliases": [],
+          "currency": "CNY",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 5
+            },
+            "output": {
+              "type": "flat",
+              "price": 20
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.3
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 262144
+          },
+          "input_modalities": [
+            "text",
+            "image"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": "max"
         }
       ]
     },
@@ -23231,6 +23268,25 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "microsoft/mai-transcribe-2.5",
+          "name": "MAI-Transcribe-2.5",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "audio"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
           "id": "microsoft/mai-voice-2",
           "name": "MAI-Voice-2",
           "aliases": [],
@@ -23554,6 +23610,43 @@
           "limits": {
             "context_tokens": 1000000,
             "max_output_tokens": 524288
+          },
+          "input_modalities": [
+            "text",
+            "image"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "minimax/minimax-m4",
+          "name": "MiniMax M4",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0.8
+            },
+            "output": {
+              "type": "flat",
+              "price": 3.1
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.05
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 262144
           },
           "input_modalities": [
             "text",
@@ -41170,6 +41263,44 @@
           "limits": {
             "context_tokens": 1000000,
             "max_output_tokens": 512000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "minimax-m4",
+          "name": "minimax-m4",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0.8
+            },
+            "output": {
+              "type": "flat",
+              "price": 3.1
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.05
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 262144
           },
           "input_modalities": [
             "text",
