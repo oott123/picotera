@@ -227,7 +227,15 @@ function confirmDelete(_event: Event, m: ModelView) {
     <StateText v-if="loading">加载中…</StateText>
     <template v-else>
       <DataCard v-if="models.length">
-        <DataTable>
+        <DataTable fixed>
+          <colgroup>
+            <col style="width: 20rem" />
+            <col style="width: 10rem" />
+            <col style="width: 6rem" />
+            <col />
+            <col style="width: 5rem" />
+            <col style="width: 15rem" />
+          </colgroup>
           <thead>
             <tr>
               <Th>名称</Th>
@@ -246,8 +254,10 @@ function confirmDelete(_event: Event, m: ModelView) {
               :dimmed="m.disabled"
             >
               <Td>
-                <span class="font-mono font-medium">{{ m.name }}</span>
-                <span v-if="m.disabled" class="text-ink-faint ml-1.5">（已禁用）</span>
+                <div class="flex items-center min-w-0">
+                  <span class="font-mono font-medium truncate" :title="m.name">{{ m.name }}</span>
+                  <span v-if="m.disabled" class="text-ink-faint ml-1.5 flex-none">（已禁用）</span>
+                </div>
               </Td>
               <Td v-if="m.pricing?.tiers?.length">
                 <span class="inline-flex items-baseline gap-1.5 text-xs">
@@ -291,11 +301,15 @@ function confirmDelete(_event: Event, m: ModelView) {
                   <span v-else class="text-ink-faint" :title="tokenLimitsTitle(m)">—</span>
                 </Td>
                 <Td>
-                  <TagList v-if="m.inputModalities?.length">
-                    <Tag v-for="modality in m.inputModalities" :key="modality">{{
+                  <div
+                    v-if="m.inputModalities?.length"
+                    class="contain-inline-size overflow-hidden whitespace-nowrap text-ellipsis"
+                    :title="m.inputModalities.map(formatInputModality).join('、')"
+                  >
+                    <Tag v-for="modality in m.inputModalities" :key="modality" class="mr-1">{{
                       formatInputModality(modality)
                     }}</Tag>
-                  </TagList>
+                  </div>
                   <span v-else class="text-ink-faint">—</span>
                 </Td>
               </template>
