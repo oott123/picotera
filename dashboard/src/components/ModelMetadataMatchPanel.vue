@@ -185,9 +185,17 @@ type DiffSegment = {
   kind: 'same' | 'insert' | 'delete'
 }
 
+// Letters, digits and each separator are separate tokens, so a diff never
+// marks half a word.
+const MODEL_NAME_TOKEN = /\p{L}+|\p{N}+|[^\p{L}\p{N}]/gu
+
+function tokenizeModelName(name: string): string[] {
+  return name.match(MODEL_NAME_TOKEN) ?? []
+}
+
 function diffModelName(candidateName: string): DiffSegment[] {
-  const from = Array.from(props.model.name)
-  const to = Array.from(candidateName)
+  const from = tokenizeModelName(props.model.name)
+  const to = tokenizeModelName(candidateName)
   const width = to.length + 1
   const dp = Array((from.length + 1) * width).fill(0) as number[]
   const at = (i: number, j: number) => dp[i * width + j] ?? 0
@@ -212,17 +220,17 @@ function diffModelName(candidateName: string): DiffSegment[] {
   let i = from.length
   let j = to.length
   while (i > 0 || j > 0) {
-    const fromChar = i > 0 ? from[i - 1] : undefined
-    const toChar = j > 0 ? to[j - 1] : undefined
-    if (fromChar !== undefined && toChar !== undefined && fromChar === toChar) {
-      pushDiff(out, fromChar, 'same')
+    const fromToken = i > 0 ? from[i - 1] : undefined
+    const toToken = j > 0 ? to[j - 1] : undefined
+    if (fromToken !== undefined && toToken !== undefined && fromToken === toToken) {
+      pushDiff(out, fromToken, 'same')
       i--
       j--
-    } else if (toChar !== undefined && (i === 0 || at(i, j - 1) <= at(i - 1, j))) {
-      pushDiff(out, toChar, 'insert')
+    } else if (toToken !== undefined && (i === 0 || at(i, j - 1) <= at(i - 1, j))) {
+      pushDiff(out, toToken, 'insert')
       j--
-    } else if (fromChar !== undefined) {
-      pushDiff(out, fromChar, 'delete')
+    } else if (fromToken !== undefined) {
+      pushDiff(out, fromToken, 'delete')
       i--
     } else {
       break
@@ -329,6 +337,30 @@ async function save() {
               <span class="font-medium">{{ candidate.providerName }}</span>
             </Td>
           </Tr>
+        </tbody>
+      </DataTable>
+    </section>
+
+    <section v-if="selected" class="flex flex-col gap-2 mt-4">
+      <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">已选</span>
+      <DataTable>
+        <thead>
+          <tr>
+            <Th>模型</Th>
+            <Th>供应商</Th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <Td>
+              <div class="font-mono text-xs text-ink whitespace-normal break-all leading-[1.55]">
+                {{ selected.modelId }}
+              </div>
+            </Td>
+            <Td>
+              <span class="font-medium">{{ selected.providerName }}</span>
+            </Td>
+          </tr>
         </tbody>
       </DataTable>
     </section>
