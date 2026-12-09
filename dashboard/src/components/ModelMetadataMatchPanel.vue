@@ -182,7 +182,8 @@ const metadataRows = computed<MetadataRow[]>(() => {
 
 type DiffSegment = {
   text: string
-  kind: 'same' | 'insert' | 'delete'
+  // replace: one separator swapped for another; text is the candidate's.
+  kind: 'same' | 'insert' | 'delete' | 'replace'
 }
 
 // Letters, digits and each separator are separate tokens, so a diff never
@@ -237,7 +238,32 @@ function diffModelName(candidateName: string): DiffSegment[] {
     }
   }
 
-  return out.reverse()
+  return mergeSeparatorReplacements(out.reverse())
+}
+
+const SEPARATOR = /^[^\p{L}\p{N}]$/u
+
+// Folds an adjacent delete + insert of one separator each (e.g. `.` → `-`) into
+// a single replace segment, so the swap takes one character instead of two.
+function mergeSeparatorReplacements(segments: DiffSegment[]): DiffSegment[] {
+  const out: DiffSegment[] = []
+  for (let k = 0; k < segments.length; k++) {
+    const a = segments[k]
+    const b = segments[k + 1]
+    if (
+      a &&
+      b &&
+      SEPARATOR.test(a.text) &&
+      SEPARATOR.test(b.text) &&
+      ((a.kind === 'delete' && b.kind === 'insert') || (a.kind === 'insert' && b.kind === 'delete'))
+    ) {
+      out.push({ text: a.kind === 'insert' ? a.text : b.text, kind: 'replace' })
+      k++
+    } else if (a) {
+      out.push(a)
+    }
+  }
+  return out
 }
 
 function pushDiff(out: DiffSegment[], text: string, kind: DiffSegment['kind']) {
@@ -327,6 +353,9 @@ async function save() {
                     segment.kind === 'insert' ? 'bg-ok-faint text-ok-ink px-0.5 rounded-xs' : '',
                     segment.kind === 'delete'
                       ? 'bg-err-faint text-err-ink line-through px-0.5 rounded-xs'
+                      : '',
+                    segment.kind === 'replace'
+                      ? 'bg-warn-faint text-warn-ink px-0.5 rounded-xs'
                       : '',
                   ]"
                   >{{ segment.text }}</span

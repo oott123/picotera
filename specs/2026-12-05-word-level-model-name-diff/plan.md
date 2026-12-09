@@ -52,14 +52,25 @@
 </section>
 ```
 
-## 3. 验证
+## 3. 分隔符替换合并为单字符
+
+同一文件：
+
+1. `DiffSegment.kind` 增加 `'replace'`。
+2. 新增 `SEPARATOR = /^[^\p{L}\p{N}]$/u` 与 `mergeSeparatorReplacements(segments)`：相邻 `delete` + `insert`（任意先后）且两段都匹配 `SEPARATOR` 时合并为 `replace`（`text` = 插入的字符），其余片段原样保留。
+3. `diffModelName` 返回 `mergeSeparatorReplacements(out.reverse())`。
+4. 候选表格模型名的 `<span>` 增加 `replace` 的样式 `bg-warn-faint text-warn-ink px-0.5 rounded-xs`。
+
+## 4. 验证
 
 1. 用 node 临时脚本（不提交）复制分词 + DP + 回溯逻辑，确认：
    - `claude-haiku-4-5-20251001` → `claude-haiku-4-5`：`same "claude-haiku-4-5"`、`delete "-20251001"`；
    - `qwen3-coder` → `qwen2.5-coder`：`same "qwen"`、`delete "3"`、`insert "2.5"`、`same "-coder"`；
    - 相同名字只产生一个 `same` 片段；空串对任意名字只产生一个 `insert` 片段；
-   - 每个用例里 `same + delete` 拼回当前模型名、`same + insert` 拼回候选名。
+   - `claude-haiku-4.5` → `claude-haiku-4-5`：`same "claude-haiku-4"`、`replace "-"`、`same "5"`；
+   - `a_b/c` → `a-b.c`：两处 `replace`；
+   - 每个用例里 `same + insert + replace` 拼回候选名；不含 `replace` 的用例 `same + delete` 拼回当前模型名。
 2. `pnpm --dir dashboard type-check`
 3. `pnpm --dir dashboard lint`
 4. `pnpm --dir dashboard format`
-5. 在 dashboard 打开一个模型的「匹配元数据」面板，确认「已选」表格显示当前选中候选的纯文本 `modelId` 和供应商名，点选其他候选时随之更新；候选为空时不显示该 section。
+5. 在 dashboard 打开一个模型的「匹配元数据」面板，确认「已选」表格显示当前选中候选的纯文本 `modelId` 和供应商名，点选其他候选时随之更新；候选为空时不显示该 section；分隔符互换处显示为单个黄底字符。

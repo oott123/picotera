@@ -40,6 +40,12 @@
 
 没有公共词元的区段，回溯在平局时先取插入，反转后呈现为「先整段删除、再整段插入」，与现在的片段顺序规则一致。
 
+### 分隔符替换
+
+回溯得到的片段再过一遍 `mergeSeparatorReplacements`：相邻的一个 `delete` 和一个 `insert`（任意先后），若两者都恰好是单个分隔符字符（`/^[^\p{L}\p{N}]$/u`），合并为一个 `replace` 片段，`text` 取候选的字符。`replace` 只显示候选的那个字符，用 `bg-warn-faint text-warn-ink` 标记。因此 `claude-haiku-4.5` → `claude-haiku-4-5` 渲染为 `claude-haiku-4` + 黄底 `-` + `5`，分隔符互换只占一个字符。字母、数字词元的替换不合并，仍是删除 + 插入两段。
+
+`DiffSegment.kind` 增加 `'replace'`。
+
 ## 已选模型名
 
 候选表格里的模型名带着增删高亮，不便直接阅读。在「候选」section 与「价格对比」section 之间新增一个 section，`v-if="selected"`，与相邻 section 同样的结构和间距（`flex flex-col gap-2 mt-4`）：
