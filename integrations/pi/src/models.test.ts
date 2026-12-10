@@ -65,7 +65,7 @@ test("same-API match lends name, reasoning, limits and protocol settings", () =>
   assert.equal(m.maxTokens, 32000);
   assert.deepEqual(m.input, ["text", "image"]);
   assert.deepEqual(m.thinkingLevelMap, { xhigh: "max" });
-  assert.deepEqual(m.compat, { supportsStore: false });
+  assert.deepEqual(m.compat, { supportsStore: false, sendSessionAffinityHeaders: true });
   assert.deepEqual(m.promptCache, { short: 300 });
 });
 
@@ -74,7 +74,7 @@ test("a same-provider model with another API is only an id match", () => {
   assert.equal(m.name, "anthropic claude");
   assert.equal(m.reasoning, true);
   assert.equal(m.thinkingLevelMap, undefined);
-  assert.equal(m.compat, undefined);
+  assert.deepEqual(m.compat, { sendSessionAffinityHeaders: true });
   assert.equal(m.promptCache, undefined);
 });
 
@@ -84,14 +84,14 @@ test("id match lends only what describes the model", () => {
   assert.equal(m.reasoning, true);
   assert.equal(m.contextWindow, 400000);
   assert.equal(m.thinkingLevelMap, undefined);
-  assert.equal(m.compat, undefined);
+  assert.deepEqual(m.compat, { sendSessionAffinityHeaders: true });
   assert.equal(m.promptCache, undefined);
 });
 
 test("openai-completions never matches by API", () => {
   const m = convert({ id: "gpt" }, { kind: "unified", api: "openai-completions" }, [builtin("openai", "openai-completions", "gpt")]);
   assert.equal(m.name, "openai gpt");
-  assert.equal(m.compat, undefined);
+  assert.deepEqual(m.compat, { sendSessionAffinityHeaders: true });
   assert.equal(m.thinkingLevelMap, undefined);
 });
 
@@ -101,7 +101,15 @@ test("auto picks the API from the first generation endpoint", () => {
   ]);
   assert.equal(m.api, "openai-responses");
   assert.equal(m.baseUrl, `${ORIGIN}/api/unified/v1`);
+  assert.deepEqual(m.compat, { supportsStore: false });
   assert.deepEqual(m.promptCache, { short: 300 });
+});
+
+test("Gemini and Responses models get no session affinity compat", () => {
+  const gemini = convert({ id: "gemini" }, { kind: "unified", api: "google-generative-ai" });
+  assert.equal(gemini.compat, undefined);
+  const responses = convert({ id: "gpt" }, { kind: "unified", api: "openai-responses" });
+  assert.equal(responses.compat, undefined);
 });
 
 test("picotera metadata wins over the built-in model", () => {

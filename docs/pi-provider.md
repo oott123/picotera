@@ -89,6 +89,16 @@ PicoTera 给出非空的可用推理强度时，`reasoning` 为 `true`，`thinki
 
 价格按 PicoTera 的汇率换算为美元，阶梯价格对应 pi 的 `tiers`；1 小时缓存写入和隐式缓存读取的价格不映射。模型没有价格，或其币种没有汇率时，费用为 0，与 PicoTera 不记录费用一致。
 
+## 会话
+
+请求带上 pi 的会话 ID，PicoTera 据此把同一会话的请求归入一条 trace：
+
+* Anthropic Messages、OpenAI Chat Completions：模型的 `compat.sendSessionAffinityHeaders` 设为 `true`，由 pi 发送 `x-session-affinity`。
+* OpenAI Responses：pi 自带的 `x-client-request-id`。
+* Gemini：插件添加 `X-PicoTera-Session-Id`，PicoTera 不会把它转发给上游。请求中已有同名头（不区分大小写）时保留原值。
+
+缓存保留设为 `none` 时，pi 不发送前两种头，这些请求不归入 trace。
+
 ## 离线启动
 
 刷新成功后，模型列表持久化在 pi 的模型缓存中。pi 下次启动时先恢复缓存，再在线刷新；刷新失败时保留上一次的列表。

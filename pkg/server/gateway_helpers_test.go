@@ -528,3 +528,24 @@ func TestRedactRequestCredentialsCookie(t *testing.T) {
 		t.Fatalf("Cookie = %q; want %q", got, want)
 	}
 }
+
+func TestExtractParentSpanIDClientRequestIDIsLast(t *testing.T) {
+	h := http.Header{}
+	h.Set("X-Client-Request-Id", "client")
+	if got := extractParentSpanID(h); got != "client" {
+		t.Fatalf("x-client-request-id alone: got %q, want %q", got, "client")
+	}
+	h.Set("X-Session-Affinity", "affinity")
+	if got := extractParentSpanID(h); got != "affinity" {
+		t.Fatalf("x-session-affinity beside x-client-request-id: got %q, want %q", got, "affinity")
+	}
+}
+
+func TestExtractParentSpanIDPicoteraHeaderIsFirst(t *testing.T) {
+	h := http.Header{}
+	h.Set("X-Claude-Code-Session-Id", "claude")
+	h.Set("X-PicoTera-Session-Id", "picotera")
+	if got := extractParentSpanID(h); got != "picotera" {
+		t.Fatalf("got %q, want %q", got, "picotera")
+	}
+}

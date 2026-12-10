@@ -18,6 +18,15 @@ const SAME_API_PROVIDERS: Readonly<Partial<Record<GenerationApi, string>>> = {
   "google-generative-ai": "google",
 };
 
+/**
+ * APIs whose pi implementation sends the session id only when the model's
+ * compat asks for it, as x-session-affinity (and x-client-request-id for
+ * completions); picotera groups requests into a trace by it. openai-responses
+ * sends x-client-request-id regardless, and google-generative-ai has no such
+ * setting (see withSessionHeader).
+ */
+const SESSION_AFFINITY_APIS: readonly GenerationApi[] = ["anthropic-messages", "openai-completions"];
+
 /** Read access to pi's built-in model catalog, injected so tests can fake it. */
 export interface BuiltinLookup {
   /** One provider's chat model by id. */
@@ -62,7 +71,8 @@ function toPiModel(entry: CatalogModel, api: GenerationApi, baseUrl: string, rat
   };
   if (thinking !== undefined) model.thinkingLevelMap = thinking.thinkingLevelMap;
   else if (sameApi?.thinkingLevelMap !== undefined) model.thinkingLevelMap = sameApi.thinkingLevelMap;
-  if (sameApi?.compat !== undefined) model.compat = sameApi.compat;
+  if (SESSION_AFFINITY_APIS.includes(api)) model.compat = { ...sameApi?.compat, sendSessionAffinityHeaders: true };
+  else if (sameApi?.compat !== undefined) model.compat = sameApi.compat;
   if (sameApi?.promptCache !== undefined) model.promptCache = sameApi.promptCache;
   return model;
 }

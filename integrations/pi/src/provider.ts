@@ -1,4 +1,4 @@
-import type { Api, ApiKeyCredential, Model, Provider, ProviderStreamOptions } from "@earendil-works/pi-ai";
+import type { Api, ApiKeyCredential, Model, Provider, ProviderStreamOptions, StreamOptions } from "@earendil-works/pi-ai";
 import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
 import { builtinLookup } from "./builtin.ts";
 import { fetchCatalog } from "./catalog.ts";
@@ -153,7 +153,24 @@ export function createPicoteraProvider(): Provider {
     // compat's stream() types its options as the open record every API's
     // options satisfy at runtime; the per-API option interfaces lack the index
     // signature, hence the cast.
-    stream: (model, context, options) => stream(model, context, options as ProviderStreamOptions | undefined),
-    streamSimple: (model, context, options) => streamSimple(model, context, options),
+    stream: (model, context, options) => stream(model, context, withSessionHeader(model, options as ProviderStreamOptions | undefined)),
+    streamSimple: (model, context, options) => streamSimple(model, context, withSessionHeader(model, options)),
   };
+}
+
+/** picotera reads it first and never forwards an x-picotera-* header upstream. */
+const SESSION_HEADER = "x-picotera-session-id";
+
+/**
+ * Carries pi's session id to picotera, which groups requests into a trace by
+ * it, for Gemini models: pi's Gemini implementation never sends it, while the
+ * other APIs do on their own (see SESSION_AFFINITY_APIS). A caller header of
+ * the same name, in any case, is left as is.
+ */
+export function withSessionHeader<T extends StreamOptions>(model: Model<Api>, options: T | undefined): T | undefined {
+  const sessionId = options?.sessionId;
+  if (model.api !== "google-generative-ai" || options === undefined || sessionId === undefined || sessionId === "") return options;
+  const headers = options.headers ?? {};
+  if (Object.keys(headers).some((name) => name.toLowerCase() === SESSION_HEADER)) return options;
+  return { ...options, headers: { [SESSION_HEADER]: sessionId, ...headers } };
 }

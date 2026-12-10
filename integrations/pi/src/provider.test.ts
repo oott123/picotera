@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeConfig, parseOrigin } from "./provider.ts";
+import type { Api, Model } from "@earendil-works/pi-ai";
+import { mergeConfig, parseOrigin, withSessionHeader } from "./provider.ts";
 
 test("parseOrigin accepts http and https origins", () => {
   assert.equal(parseOrigin("https://pt.example.com"), "https://pt.example.com");
@@ -88,4 +89,36 @@ test("mergeConfig names the stored credential holding a bad value", async () => 
     mergeConfig({ ...STORED, env: { ...STORED.env, PICOTERA_ROUTE: "unified:gemini" } }, env({})),
     /PICOTERA_ROUTE from stored credential/,
   );
+});
+
+const GEMINI = { api: "google-generative-ai" } as Model<Api>;
+
+test("withSessionHeader sends pi's session id as x-picotera-session-id for Gemini", () => {
+  assert.deepEqual(withSessionHeader(GEMINI, { sessionId: "s1" }), { sessionId: "s1", headers: { "x-picotera-session-id": "s1" } });
+  assert.deepEqual(withSessionHeader(GEMINI, { sessionId: "s1", headers: { "x-other": "v" } }), {
+    sessionId: "s1",
+    headers: { "x-picotera-session-id": "s1", "x-other": "v" },
+  });
+});
+
+test("withSessionHeader leaves other APIs alone", () => {
+  for (const api of ["anthropic-messages", "openai-responses", "openai-completions"]) {
+    const options = { sessionId: "s1" };
+    assert.equal(withSessionHeader({ api } as Model<Api>, options), options, api);
+  }
+});
+
+test("withSessionHeader leaves options without a session id alone", () => {
+  assert.equal(withSessionHeader(GEMINI, undefined), undefined);
+  const none = { headers: { "x-other": "v" } };
+  assert.equal(withSessionHeader(GEMINI, none), none);
+  const empty = { sessionId: "" };
+  assert.equal(withSessionHeader(GEMINI, empty), empty);
+});
+
+test("withSessionHeader keeps a caller's own session header", () => {
+  const options = { sessionId: "s1", headers: { "X-PicoTera-Session-Id": "mine" } };
+  assert.equal(withSessionHeader(GEMINI, options), options);
+  const removed = { sessionId: "s1", headers: { "x-picotera-session-id": null } };
+  assert.equal(withSessionHeader(GEMINI, removed), removed);
 });
