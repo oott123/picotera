@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.2]
 
 - Requests now carry pi's session id, so PicoTera groups each pi session into one trace: Anthropic Messages and OpenAI Chat Completions models set `compat.sendSessionAffinityHeaders`, OpenAI Responses relies on pi's own `x-client-request-id`, and Gemini requests get an `X-PicoTera-Session-Id` header. Needs a PicoTera server that reads `x-client-request-id` and `X-PicoTera-Session-Id`.
 
