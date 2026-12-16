@@ -33,7 +33,7 @@ services:
       - ./.data/minio:/data
 
   minio-init:
-    image: docker.io/minio/mc:latest
+    image: docker.io/pgsty/mc:latest
     depends_on:
       - minio
     entrypoint: >

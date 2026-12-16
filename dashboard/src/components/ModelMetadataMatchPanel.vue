@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { InputModality, ModelMetadataMatchCandidate, ModelView, PricingTier } from '@/api'
 import {
@@ -11,7 +11,18 @@ import {
 import { queryKeys } from '@/api/queryKeys'
 import { useCurrencyContext } from '@/composables/useCurrencyContext'
 import { formatInputModality, formatReasoningEfforts } from '@/utils/modelMetadata'
-import { Button, DataTable, MoneyDisplay, SidePanel, StateText, Td, Th, Tr, Icon } from '@/ui'
+import {
+  Button,
+  DataTable,
+  Input,
+  MoneyDisplay,
+  SidePanel,
+  StateText,
+  Td,
+  Th,
+  Tr,
+  Icon,
+} from '@/ui'
 
 const props = defineProps<{
   model: ModelView
@@ -23,9 +34,24 @@ const emit = defineEmits<{ close: [] }>()
 const queryClient = useQueryClient()
 const error = ref('')
 const selectedIndex = ref(0)
+const query = ref(props.model.name)
+// The name candidates are matched and diffed against; follows query after
+// a pause in typing, and falls back to the model's own name when query is empty.
+const matchName = ref(props.model.name)
+let matchTimer: ReturnType<typeof setTimeout> | undefined
+watch(query, (value) => {
+  clearTimeout(matchTimer)
+  matchTimer = setTimeout(() => {
+    matchName.value = value === '' ? props.model.name : value
+  }, 300)
+})
+watch(matchName, () => {
+  selectedIndex.value = 0
+})
+onBeforeUnmount(() => clearTimeout(matchTimer))
 const candidatesQuery = useQuery({
-  queryKey: queryKeys.modelMetadataMatches.model(props.model.name),
-  queryFn: () => matchModelMetadata(props.model.name),
+  queryKey: computed(() => queryKeys.modelMetadataMatches.model(matchName.value)),
+  queryFn: () => matchModelMetadata(matchName.value),
 })
 const refreshMutation = useMutation({ mutationFn: refreshModelMetadata })
 const saveMutation = useMutation({
@@ -195,7 +221,7 @@ function tokenizeModelName(name: string): string[] {
 }
 
 function diffModelName(candidateName: string): DiffSegment[] {
-  const from = tokenizeModelName(props.model.name)
+  const from = tokenizeModelName(matchName.value)
   const to = tokenizeModelName(candidateName)
   const width = to.length + 1
   const dp = Array((from.length + 1) * width).fill(0) as number[]
@@ -321,6 +347,11 @@ async function save() {
 
 <template>
   <SidePanel :title="model.name" kicker="匹配元数据" @close="emit('close')">
+    <section class="flex flex-col gap-2 mb-4">
+      <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">匹配名称</span>
+      <Input v-model="query" mono size="sm" :placeholder="model.name" />
+    </section>
+
     <section class="flex flex-col gap-2">
       <div class="flex items-baseline justify-between">
         <span class="text-xs font-medium text-ink-muted uppercase tracking-[0.03em]">候选</span>
