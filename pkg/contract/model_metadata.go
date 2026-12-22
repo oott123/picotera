@@ -119,7 +119,7 @@ var OperationMatchModelMetadata = huma.Operation{
 type RefreshModelMetadataResponse struct {
 	Body struct {
 		// The url the installed catalog was fetched from.
-		SourceURL string `json:"sourceUrl" example:"https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json"`
+		SourceURL string `json:"sourceUrl" example:"https://oott123.github.io/models/dist/models.json"`
 		// The catalog's own generated_at field, verbatim.
 		GeneratedAt string `json:"generatedAt" example:"2026-10-08T07:54:49.447687Z"`
 	}

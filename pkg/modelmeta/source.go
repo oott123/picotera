@@ -21,8 +21,8 @@ var catalogFS embed.FS
 
 // DefaultURLs is tried in order when no model metadata url is configured.
 var DefaultURLs = []string{
-	"https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json",
-	"https://cnb.cool/brynhild-inc/picotera/-/git/raw/master/pkg/modelmeta/models.json",
+	"https://oott123.github.io/models/dist/models.json",
+	"https://cnb.cool/brynhild-inc/models/-/git/raw/master/dist/models.json",
 }
 
 const (

@@ -1885,7 +1885,7 @@ export interface components {
             readonly $schema?: string;
             /** @example 2026-10-08T07:54:49.447687Z */
             generatedAt: string;
-            /** @example https://raw.githubusercontent.com/oott123/picotera/refs/heads/master/pkg/modelmeta/models.json */
+            /** @example https://oott123.github.io/models/dist/models.json */
             sourceUrl: string;
         };
         RequestLiveView: {
