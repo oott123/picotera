@@ -49,7 +49,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-fable-5-1",
@@ -95,7 +95,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-fable-5-2",
@@ -319,7 +319,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-mythos-5-1",
@@ -361,7 +361,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-mythos-5-2",
@@ -403,7 +403,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-4",
@@ -519,7 +519,7 @@
             "medium",
             "high"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-4-6",
@@ -564,7 +564,7 @@
             "high",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-4-7",
@@ -610,7 +610,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-4-8",
@@ -656,7 +656,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-5",
@@ -702,11 +702,57 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-opus-5-5",
           "name": "Claude Opus 5.5",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 4
+            },
+            "output": {
+              "type": "flat",
+              "price": 20
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.2
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 5
+            },
+            "cache_write_long": {
+              "type": "flat",
+              "price": 8
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": "medium"
+        },
+        {
+          "id": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
           "aliases": [],
           "currency": "USD",
           "unit": "per_1m_tokens",
@@ -865,7 +911,7 @@
             "high",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-sonnet-5",
@@ -911,7 +957,7 @@
             "xhigh",
             "max"
           ],
-          "default_reasoning_effort": null
+          "default_reasoning_effort": "high"
         },
         {
           "id": "claude-sonnet-5-5",
@@ -958,6 +1004,52 @@
             "max"
           ],
           "default_reasoning_effort": "high"
+        },
+        {
+          "id": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 10
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.1
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2.5
+            },
+            "cache_write_long": {
+              "type": "flat",
+              "price": 4
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": "medium"
         }
       ]
     },
@@ -6257,6 +6349,31 @@
       "name": "Cursor",
       "models": [
         {
+          "id": "amazon-ergo",
+          "name": "Amazon Ergo",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 1.1
+            },
+            "output": {
+              "type": "flat",
+              "price": 3.3
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.033
+            }
+          },
+          "limits": {},
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
           "id": "claude-4-5-haiku",
           "name": "Claude 4.5 Haiku",
           "aliases": [],
@@ -6812,6 +6929,48 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 4
+            },
+            "output": {
+              "type": "flat",
+              "price": 20
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.2
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 5
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
           "id": "claude-sonnet-5",
           "name": "Claude Sonnet 5",
           "aliases": [],
@@ -6856,6 +7015,48 @@
         {
           "id": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 10
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.1
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2.5
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
           "aliases": [],
           "currency": "USD",
           "unit": "per_1m_tokens",
@@ -9997,6 +10198,41 @@
             "max"
           ],
           "default_reasoning_effort": "max"
+        },
+        {
+          "id": "kimi-k3-2-flash",
+          "name": "kimi-k3.2-flash",
+          "aliases": [],
+          "currency": "CNY",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 8
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.04
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2
+            },
+            "cache_write_long": {
+              "type": "flat",
+              "price": 4
+            }
+          },
+          "limits": {
+            "context_tokens": 1048576
+          },
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
         }
       ]
     },
@@ -11853,6 +12089,56 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "gpt-6-2-cyber-long-context",
+          "name": "gpt-6.2-cyber (long context)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 80
+            },
+            "output": {
+              "type": "flat",
+              "price": 300
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 4
+            }
+          },
+          "limits": {},
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "gpt-6-2-cyber-short-context",
+          "name": "gpt-6.2-cyber (short context)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 40
+            },
+            "output": {
+              "type": "flat",
+              "price": 200
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 2
+            }
+          },
+          "limits": {},
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
           "id": "gpt-6-2-sol",
           "name": "gpt-6.2-sol",
           "aliases": [],
@@ -12123,6 +12409,56 @@
         {
           "id": "gpt-6-3-astra-healthcare-short-context",
           "name": "gpt-6.3-astra-healthcare (short context)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 8
+            },
+            "output": {
+              "type": "flat",
+              "price": 40
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.4
+            }
+          },
+          "limits": {},
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "gpt-6-3-astra-law-long-context",
+          "name": "gpt-6.3-astra-law (long context)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 16
+            },
+            "output": {
+              "type": "flat",
+              "price": 60
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.8
+            }
+          },
+          "limits": {},
+          "input_modalities": null,
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "gpt-6-3-astra-law-short-context",
+          "name": "gpt-6.3-astra-law (short context)",
           "aliases": [],
           "currency": "USD",
           "unit": "per_1m_tokens",
@@ -28365,6 +28701,90 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "anthropic/claude-opus-5.6",
+          "name": "Claude Opus 5.6",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 4
+            },
+            "output": {
+              "type": "flat",
+              "price": 20
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.2
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 5
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "anthropic/claude-opus-5.6-batch",
+          "name": "Claude Opus 5.6 (Batch)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 10
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.1
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2.5
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
           "id": "anthropic/claude-sonnet-4.5",
           "name": "Claude Sonnet 4.5",
           "aliases": [],
@@ -28655,6 +29075,90 @@
         {
           "id": "anthropic/claude-sonnet-5.5-batch",
           "name": "Claude Sonnet 5.5 (Batch)",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 1
+            },
+            "output": {
+              "type": "flat",
+              "price": 5
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.05
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 1.25
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "anthropic/claude-sonnet-5.6",
+          "name": "Claude Sonnet 5.6",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 10
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.1
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2.5
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "anthropic/claude-sonnet-5.6-batch",
+          "name": "Claude Sonnet 5.6 (Batch)",
           "aliases": [],
           "currency": "USD",
           "unit": "per_1m_tokens",
@@ -29127,6 +29631,82 @@
           },
           "input_modalities": [
             "text"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "deepgram/aura-2",
+          "name": "Aura-2",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 30
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "text"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "deepgram/flux-tts",
+          "name": "Flux TTS",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 45
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "text"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "deepgram/nova-3",
+          "name": "Nova-3",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "audio"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "deepgram/nova-3-medical",
+          "name": "Nova-3 Medical",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "audio"
           ],
           "reasoning_efforts": null,
           "default_reasoning_effort": null
@@ -29644,6 +30224,43 @@
           "reasoning_efforts": [
             "none",
             "low",
+            "high",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "deepseek/deepseek-v4.1-flash-1214-ultrafast",
+          "name": "DeepSeek V4.1 Flash 1214 Ultrafast",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0.375
+            },
+            "output": {
+              "type": "flat",
+              "price": 1.5
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.0075
+            }
+          },
+          "limits": {
+            "context_tokens": 1048576,
+            "max_output_tokens": 1048576
+          },
+          "input_modalities": [
+            "text",
+            "image"
+          ],
+          "reasoning_efforts": [
+            "none",
+            "low",
+            "medium",
             "high",
             "max"
           ],
@@ -33973,6 +34590,25 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "mistral/voxtral-mini-transcribe-3.1",
+          "name": "Voxtral Mini Transcribe 3.1",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "audio"
+          ],
+          "reasoning_efforts": null,
+          "default_reasoning_effort": null
+        },
+        {
           "id": "mistral/voxtral-mini-tts-3",
           "name": "Voxtral TTS 3",
           "aliases": [],
@@ -33981,7 +34617,7 @@
           "prices": {
             "input": {
               "type": "flat",
-              "price": 16
+              "price": 13
             }
           },
           "limits": {},
@@ -33989,6 +34625,25 @@
             "text"
           ],
           "reasoning_efforts": [],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "mistral/voxtral-mini-tts-3.1",
+          "name": "Voxtral Mini TTS 3.1",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 13
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "text"
+          ],
+          "reasoning_efforts": null,
           "default_reasoning_effort": null
         },
         {
@@ -34008,6 +34663,25 @@
             "audio"
           ],
           "reasoning_efforts": [],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "mistral/voxtral-small-transcribe-3.1",
+          "name": "Voxtral Small Transcribe 3.1",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0
+            }
+          },
+          "limits": {},
+          "input_modalities": [
+            "audio"
+          ],
+          "reasoning_efforts": null,
           "default_reasoning_effort": null
         },
         {
@@ -41339,8 +42013,7 @@
             }
           },
           "limits": {
-            "context_tokens": 15000,
-            "max_output_tokens": 15000
+            "context_tokens": 60000
           },
           "input_modalities": [
             "text"
@@ -41518,6 +42191,41 @@
             "text",
             "image",
             "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "high",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "aliases": [],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 0.05
+            },
+            "output": {
+              "type": "flat",
+              "price": 0.25
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.005
+            }
+          },
+          "limits": {
+            "context_tokens": 4194304,
+            "max_output_tokens": 4194304
+          },
+          "input_modalities": [
+            "text",
+            "image"
           ],
           "reasoning_efforts": [
             "low",
@@ -44294,6 +45002,53 @@
           "default_reasoning_effort": null
         },
         {
+          "id": "claude-opus-5-6",
+          "name": "claude-opus-5.6",
+          "aliases": [
+            "claude-opus-5-6"
+          ],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 4
+            },
+            "output": {
+              "type": "flat",
+              "price": 20
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.2
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 5
+            },
+            "cache_write_long": {
+              "type": "flat",
+              "price": 8
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
           "id": "claude-sonnet-4-6",
           "name": "claude-sonnet-4.6",
           "aliases": [
@@ -44424,6 +45179,53 @@
             "text",
             "image",
             "pdf"
+          ],
+          "reasoning_efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default_reasoning_effort": null
+        },
+        {
+          "id": "claude-sonnet-5-6",
+          "name": "claude-sonnet-5.6",
+          "aliases": [
+            "claude-sonnet-5-6"
+          ],
+          "currency": "USD",
+          "unit": "per_1m_tokens",
+          "prices": {
+            "input": {
+              "type": "flat",
+              "price": 2
+            },
+            "output": {
+              "type": "flat",
+              "price": 10
+            },
+            "cache_read": {
+              "type": "flat",
+              "price": 0.1
+            },
+            "cache_write": {
+              "type": "flat",
+              "price": 2.5
+            },
+            "cache_write_long": {
+              "type": "flat",
+              "price": 4
+            }
+          },
+          "limits": {
+            "context_tokens": 1000000,
+            "max_output_tokens": 128000
+          },
+          "input_modalities": [
+            "text",
+            "image"
           ],
           "reasoning_efforts": [
             "low",
@@ -53179,7 +53981,7 @@
             }
           },
           "limits": {
-            "context_tokens": 64000,
+            "context_tokens": 65536,
             "max_output_tokens": 16384
           },
           "input_modalities": [
